@@ -16,41 +16,61 @@ final class KeychainCredentialStore {
         }
     }
 
-    private let servicePrefix: String
+    #if DEBUG
+        private var values: [Key: String]
 
-    init(servicePrefix: String = "com.sertacozercan.Kaset") {
-        self.servicePrefix = servicePrefix
-    }
+        init(servicePrefix _: String = "com.sertacozercan.Kaset") {
+            self.values = [:]
+        }
 
-    func value(for key: Key) -> String? {
-        var query = self.query(for: key)
-        query[kSecReturnData] = true
-        query[kSecMatchLimit] = kSecMatchLimitOne
-        var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data
-        else { return nil }
-        return String(data: data, encoding: .utf8)
-    }
+        func value(for key: Key) -> String? {
+            self.values[key]
+        }
 
-    func set(_ value: String, for key: Key) throws {
-        self.remove(key)
-        var query = self.query(for: key)
-        query[kSecValueData] = Data(value.utf8)
-        query[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlock
-        let status = SecItemAdd(query as CFDictionary, nil)
-        guard status == errSecSuccess else { throw SaveError(status: status) }
-    }
+        func set(_ value: String, for key: Key) throws {
+            self.values[key] = value
+        }
 
-    func remove(_ key: Key) {
-        SecItemDelete(self.query(for: key) as CFDictionary)
-    }
+        func remove(_ key: Key) {
+            self.values[key] = nil
+        }
+    #else
+        private let servicePrefix: String
 
-    private func query(for key: Key) -> [CFString: Any] {
-        [
-            kSecClass: kSecClassGenericPassword,
-            kSecAttrAccount: "\(self.servicePrefix).\(key.rawValue)",
-            kSecAttrService: self.servicePrefix,
-        ]
-    }
+        init(servicePrefix: String = "com.sertacozercan.Kaset") {
+            self.servicePrefix = servicePrefix
+        }
+
+        func value(for key: Key) -> String? {
+            var query = self.query(for: key)
+            query[kSecReturnData] = true
+            query[kSecMatchLimit] = kSecMatchLimitOne
+            var result: AnyObject?
+            guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+                  let data = result as? Data
+            else { return nil }
+            return String(data: data, encoding: .utf8)
+        }
+
+        func set(_ value: String, for key: Key) throws {
+            self.remove(key)
+            var query = self.query(for: key)
+            query[kSecValueData] = Data(value.utf8)
+            query[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlock
+            let status = SecItemAdd(query as CFDictionary, nil)
+            guard status == errSecSuccess else { throw SaveError(status: status) }
+        }
+
+        func remove(_ key: Key) {
+            SecItemDelete(self.query(for: key) as CFDictionary)
+        }
+
+        private func query(for key: Key) -> [CFString: Any] {
+            [
+                kSecClass: kSecClassGenericPassword,
+                kSecAttrAccount: "\(self.servicePrefix).\(key.rawValue)",
+                kSecAttrService: self.servicePrefix,
+            ]
+        }
+    #endif
 }

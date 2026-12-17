@@ -37,6 +37,7 @@ extension EnvironmentValues {
 struct PlayerControlButton: View {
     let control: PlayerControl
     var size: CGFloat = 16
+    var accessibilityID: String?
 
     @Environment(\.playerControlStyle) private var style
 
@@ -51,6 +52,7 @@ struct PlayerControlButton: View {
                     self.label
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier(self.accessibilityID ?? "", isEnabled: self.accessibilityID != nil)
             }
         }
         .disabled(!self.control.isEnabled)

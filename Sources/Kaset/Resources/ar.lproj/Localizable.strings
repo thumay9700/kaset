@@ -736,3 +736,12 @@
 "Installed" = "مثبّتة";
 "Auto-Advance Shorts" = "التقدم التلقائي في Shorts";
 "Move to the next Short when the current one ends." = "الانتقال إلى المقطع القصير التالي عند انتهاء المقطع الحالي.";
+"Notch Player" = "مشغّل النتوء";
+"Enable Notch Player" = "تفعيل مشغّل النتوء";
+"Show on Displays Without a Notch" = "إظهار على الشاشات التي لا تحتوي على نتوء";
+"Show Live Activity in Notch" = "إظهار النشاط المباشر في النتوء";
+"Show playback controls when you hover below the notch." = "إظهار عناصر التحكم في التشغيل عند وضع المؤشر أسفل النتوء.";
+"Show a pill below the menu bar if no display has a notch." = "إظهار شريط مستدير أسفل شريط القوائم إذا لم تكن أي شاشة مزوّدة بنتوء.";
+"Show artwork and animated bars while music is playing." = "إظهار صورة الغلاف وأشرطة متحركة أثناء تشغيل الموسيقى.";
+"Show Song in Notch" = "إظهار الأغنية في النتوء";
+"Sign in to rate songs" = "سجّل الدخول لتقييم الأغاني";

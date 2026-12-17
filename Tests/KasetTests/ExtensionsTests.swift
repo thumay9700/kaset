@@ -29,6 +29,15 @@ struct ExtensionsTests {
         #expect(URL(string: input)?.highQualityThumbnailURL?.absoluteString == expected)
     }
 
+    @Test("Explicit thumbnail sizes preserve URL modifiers and do not downsize a larger source")
+    func sizedHighQualityThumbnails() throws {
+        let small = try #require(URL(string: "https://lh3.googleusercontent.com/abc=w60-h60-l90-rj"))
+        let large = try #require(URL(string: "https://lh3.googleusercontent.com/abc=w400-h400-l90-rj"))
+        #expect(small.highQualityThumbnailURL(minimumPixels: 96)?.absoluteString == "https://lh3.googleusercontent.com/abc=w96-h96-l90-rj")
+        #expect(small.highQualityThumbnailURL(minimumPixels: 300)?.absoluteString == "https://lh3.googleusercontent.com/abc=w300-h300-l90-rj")
+        #expect(large.highQualityThumbnailURL(minimumPixels: 300) == large)
+    }
+
     @Test("Hex colors parse 6 and 8 digit values and reject others", arguments: [
         ("#FF0000", true), ("80FF0000", true), ("FFF", false), ("zzzzzz", false),
     ])

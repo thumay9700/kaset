@@ -736,3 +736,12 @@
 "Installed" = "Terpasang";
 "Auto-Advance Shorts" = "Lanjutkan Shorts Otomatis";
 "Move to the next Short when the current one ends." = "Pindah ke Short berikutnya saat yang sedang diputar selesai.";
+"Notch Player" = "Pemutar Notch";
+"Enable Notch Player" = "Aktifkan Pemutar Notch";
+"Show on Displays Without a Notch" = "Tampilkan di Layar Tanpa Notch";
+"Show Live Activity in Notch" = "Tampilkan Aktivitas Langsung di Notch";
+"Show playback controls when you hover below the notch." = "Tampilkan kontrol pemutaran saat penunjuk berada di bawah notch.";
+"Show a pill below the menu bar if no display has a notch." = "Tampilkan kapsul di bawah bar menu jika tidak ada layar dengan notch.";
+"Show artwork and animated bars while music is playing." = "Tampilkan sampul dan bilah animasi saat musik diputar.";
+"Show Song in Notch" = "Tampilkan Lagu di Notch";
+"Sign in to rate songs" = "Masuk untuk memberi rating pada lagu";

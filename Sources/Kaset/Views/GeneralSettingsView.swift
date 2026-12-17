@@ -12,11 +12,11 @@ struct GeneralSettingsView: View {
     var body: some View {
         Form {
             self.accountSection
-            Section(String(localized: "Appearance")) {
-                Self.picker(String(localized: "App Appearance"), self.$settings.appearance, AppAppearance.allCases, \.displayName)
-                    .help(String(localized: "Choose light or dark mode for Kaset, or match the macOS setting"))
-            }
+            self.appearanceSection
             self.behaviorSection
+            if self.settings.appExperience.includesMusic {
+                self.notchPlayerSection
+            }
             Section(String(localized: "Language")) {
                 Self.picker(String(localized: "Content Language"), self.$settings.contentLanguage, SettingsManager.ContentLanguage.allCases, \.displayName)
                     .help(String(localized: "Choose the language for content and search results from YouTube Music"))
@@ -64,6 +64,13 @@ struct GeneralSettingsView: View {
         }
     }
 
+    private var appearanceSection: some View {
+        Section(String(localized: "Appearance")) {
+            Self.picker(String(localized: "App Appearance"), self.$settings.appearance, AppAppearance.allCases, \.displayName)
+                .help(String(localized: "Choose light or dark mode for Kaset, or match the macOS setting"))
+        }
+    }
+
     private var behaviorSection: some View {
         Section(String(localized: "Behavior")) {
             Self.picker(String(localized: "App Mode"), self.$settings.appExperience, AppExperience.allCases, \.displayName)
@@ -75,6 +82,19 @@ struct GeneralSettingsView: View {
             if self.settings.appExperience.includesMusic {
                 Self.picker(String(localized: "Default Page on Launch"), self.$settings.defaultLaunchPage, SettingsManager.LaunchPage.allCases, \.displayName)
             }
+        }
+    }
+
+    private var notchPlayerSection: some View {
+        Section(String(localized: "Notch Player")) {
+            Toggle(String(localized: "Enable Notch Player"), isOn: self.$settings.notchPlayerEnabled)
+            Toggle(String(localized: "Show on Displays Without a Notch"), isOn: self.$settings.notchPlayerOnNonNotchScreens)
+                .disabled(!self.settings.notchPlayerEnabled)
+            Toggle(String(localized: "Show Live Activity in Notch"), isOn: self.$settings.notchPlayerLiveActivityEnabled)
+                .help(String(localized: "Show artwork and animated bars while music is playing."))
+                .disabled(!self.settings.notchPlayerEnabled)
+            Toggle(String(localized: "Show Song in Notch"), isOn: self.$settings.notchPlayerShowsSong)
+                .disabled(!self.settings.notchPlayerEnabled || !self.settings.notchPlayerLiveActivityEnabled)
         }
     }
 
