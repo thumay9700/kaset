@@ -743,3 +743,5 @@
 "Show playback controls when you hover below the notch." = "Pokazuje elementy sterujące odtwarzaniem po najechaniu kursorem pod wcięcie.";
 "Show a pill below the menu bar if no display has a notch." = "Pokazuje zaokrąglony panel pod paskiem menu, jeśli żaden ekran nie ma wcięcia.";
 "Show artwork and animated bars while music is playing." = "Pokazuje okładkę i animowane słupki podczas odtwarzania muzyki.";
+"Show Song in Notch" = "Pokazuj utwór we wcięciu";
+"Sign in to rate songs" = "Zaloguj się, aby oceniać utwory";

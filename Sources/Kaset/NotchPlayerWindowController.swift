@@ -28,29 +28,41 @@ private final class NotchPanel: NSPanel {
 final class NotchPlayerViewModel {
     var placement: NotchPlacement
     var showsLiveActivity: Bool
+    var showsSong: Bool
+    private(set) var measuredSongWidth: CGFloat = 0
     var isExpanded = false
     private(set) var keepsClosingControls = false
     private(set) var transitionSource: NotchSurface?
     private var transitionID = 0
 
-    var surface: NotchSurface {
-        NotchSurface(placement: self.placement, expanded: self.isExpanded, live: self.showsLiveActivity)
+    var collapsedTextWidth: CGFloat? {
+        self.showsSong ? self.measuredSongWidth : nil
     }
 
-    func transition(expanded: Bool, live: Bool, onSettled: @escaping () -> Void) {
-        guard expanded != self.isExpanded || live != self.showsLiveActivity else { return }
+    var surface: NotchSurface {
+        NotchSurface(placement: self.placement, expanded: self.isExpanded, live: self.showsLiveActivity, textWidth: self.collapsedTextWidth)
+    }
+
+    func transition(expanded: Bool, live: Bool, song: Bool, width: CGFloat? = nil, onSettled: @escaping () -> Void) {
+        let width = width ?? self.measuredSongWidth
+        guard expanded != self.isExpanded || live != self.showsLiveActivity || song != self.showsSong || width != self.measuredSongWidth else { return }
         if expanded == self.isExpanded, expanded {
             self.showsLiveActivity = live
+            self.showsSong = song
+            self.measuredSongWidth = width
             return
         }
         self.transitionID += 1
         let id = self.transitionID
         self.transitionSource = self.keepsClosingControls ? self.transitionSource : self.surface
         self.keepsClosingControls = !expanded && (self.isExpanded || self.keepsClosingControls)
-        let animation = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : NotchAnimation.silhouette(expanded: expanded)
+        let opensOrWidens = expanded || (!self.isExpanded && !self.keepsClosingControls && song)
+        let animation = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : NotchAnimation.silhouette(expanded: opensOrWidens)
         withAnimation(animation, completionCriteria: .removed) {
             self.isExpanded = expanded
             self.showsLiveActivity = live
+            self.showsSong = song
+            self.measuredSongWidth = width
         } completion: { [weak self] in
             guard let self, self.transitionID == id else { return }
             self.transitionSource = nil
@@ -67,9 +79,10 @@ final class NotchPlayerViewModel {
         self.placement = placement
     }
 
-    init(placement: NotchPlacement, showsLiveActivity: Bool) {
+    init(placement: NotchPlacement, showsLiveActivity: Bool, showsSong: Bool = false) {
         self.placement = placement
         self.showsLiveActivity = showsLiveActivity
+        self.showsSong = showsSong
     }
 }
 
@@ -79,11 +92,12 @@ final class NotchPlayerWindowController {
         let isEnabled: Bool
         let allowsSynthetic: Bool
         let showsLiveActivity: Bool
+        let showsSong: Bool
     }
 
     static let shared = NotchPlayerWindowController()
 
-    private var configuration = Configuration(isEnabled: false, allowsSynthetic: false, showsLiveActivity: false)
+    private var configuration = Configuration(isEnabled: false, allowsSynthetic: false, showsLiveActivity: false, showsSong: false)
     private var player: PlayerService?
     private var auth: AuthService?
     private var panel: NotchPanel?
@@ -158,14 +172,16 @@ final class NotchPlayerWindowController {
                 panel.setFrame(frame, display: true)
             }
         }
-        model.transition(expanded: model.isExpanded, live: self.configuration.showsLiveActivity) { [weak self] in
+        model.transition(expanded: model.isExpanded, live: self.configuration.showsLiveActivity, song: self.configuration.showsSong) { [weak self] in
             self?.updateClickThrough()
         }
         self.samplePointer()
     }
 
     private func show(at placement: NotchPlacement, player: PlayerService, auth: AuthService) {
-        let model = NotchPlayerViewModel(placement: placement, showsLiveActivity: self.configuration.showsLiveActivity)
+        let model = NotchPlayerViewModel(
+            placement: placement, showsLiveActivity: self.configuration.showsLiveActivity, showsSong: self.configuration.showsSong
+        )
         let frame = NotchGeometry.panelRect(for: placement)
         let panel = NotchPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isFloatingPanel = true
@@ -184,6 +200,8 @@ final class NotchPlayerWindowController {
         let hostingView = Self.makeHostingView(model: model, player: player, auth: auth) { [weak panel, weak self] isSeeking in
             panel?.isSeeking = isSeeking
             self?.samplePointer()
+        } onSongWidthChanged: { [weak self] width in
+            self?.updateSongWidth(width)
         }
         panel.contentView = hostingView
         self.model = model
@@ -193,10 +211,21 @@ final class NotchPlayerWindowController {
         self.samplePointer()
     }
 
+    private func updateSongWidth(_ width: CGFloat) {
+        guard let model = self.model, model.showsSong else { return }
+        model.transition(expanded: model.isExpanded, live: model.showsLiveActivity, song: true, width: width) { [weak self] in
+            self?.updateClickThrough()
+        }
+        self.samplePointer()
+    }
+
     static func makeHostingView(
-        model: NotchPlayerViewModel, player: PlayerService, auth: AuthService, onSeekEditingChanged: ((Bool) -> Void)? = nil
+        model: NotchPlayerViewModel, player: PlayerService, auth: AuthService,
+        onSeekEditingChanged: ((Bool) -> Void)? = nil, onSongWidthChanged: ((CGFloat) -> Void)? = nil
     ) -> NotchHostingView {
-        let content = NotchPlayerView(model: model, player: player, auth: auth, onSeekEditingChanged: onSeekEditingChanged)
+        let content = NotchPlayerView(
+            model: model, player: player, auth: auth, onSeekEditingChanged: onSeekEditingChanged, onSongWidthChanged: onSongWidthChanged
+        )
             .environment(player)
             .environment(WebKitManager.shared)
             .environment(auth)
@@ -225,14 +254,14 @@ final class NotchPlayerWindowController {
         let now = self.epoch.duration(to: .now)
         let dragging = panel.isSeeking || NSEvent.pressedMouseButtons != 0
         self.hover.update(
-            cursor: cursor, now: now, collapsed: NotchGeometry.collapsedRect(for: model.placement, live: model.showsLiveActivity),
+            cursor: cursor, now: now, collapsed: NotchGeometry.collapsedRect(for: model.placement, live: model.showsLiveActivity, textWidth: model.collapsedTextWidth),
             expanded: NotchGeometry.expandedRect(for: model.placement), dragging: dragging
         )
         if self.hover.isExpanded != model.isExpanded {
             if self.hover.isExpanded {
                 HapticService.toggle()
             }
-            model.transition(expanded: self.hover.isExpanded, live: model.showsLiveActivity) { [weak self] in
+            model.transition(expanded: self.hover.isExpanded, live: model.showsLiveActivity, song: model.showsSong) { [weak self] in
                 self?.updateClickThrough()
             }
         }

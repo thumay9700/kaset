@@ -8,7 +8,7 @@ struct NotchPlacement: Equatable, Sendable {
 
 enum NotchGeometry {
     static let syntheticNotchSize = CGSize(width: 200, height: 32)
-    static let expandedSize = CGSize(width: 396, height: 158)
+    static let expandedSize = CGSize(width: 400, height: 126)
     static let shadowMargin: CGFloat = 12
     static let liveWing: CGFloat = 28
 
@@ -55,14 +55,22 @@ enum NotchGeometry {
             ?? placements.first
     }
 
-    static func collapsedRect(for placement: NotchPlacement, live: Bool = false) -> CGRect {
-        guard live else { return placement.notchRect }
-        let size = CGSize(width: placement.notchRect.width + 2 * Self.liveWing, height: placement.notchRect.height)
+    static func songLayout(for placement: NotchPlacement, textWidth: CGFloat?) -> NotchSongLayout {
+        NotchSongLayout(
+            notchWidth: placement.notchRect.width, physical: placement.isPhysicalNotch,
+            textWidth: textWidth, availableWidth: placement.screenFrame.width
+        )
+    }
+
+    static func collapsedRect(for placement: NotchPlacement, live: Bool = false, textWidth: CGFloat? = nil) -> CGRect {
+        guard live || textWidth != nil else { return placement.notchRect }
+        let size = CGSize(width: Self.songLayout(for: placement, textWidth: textWidth).width, height: placement.notchRect.height)
         return Self.frame(size: size, centerX: placement.notchRect.midX, top: placement.notchRect.maxY, in: placement.screenFrame)
     }
 
     static func panelRect(for placement: NotchPlacement) -> CGRect {
-        let surface = Self.expandedRect(for: placement).union(Self.collapsedRect(for: placement, live: true))
+        let widest = Self.collapsedRect(for: placement, live: true, textWidth: .greatestFiniteMagnitude)
+        let surface = Self.expandedRect(for: placement).union(widest)
         let size = CGSize(width: surface.width + 2 * Self.shadowMargin, height: surface.height + Self.shadowMargin)
         return Self.frame(size: size, centerX: surface.midX, top: surface.maxY, in: placement.screenFrame)
     }

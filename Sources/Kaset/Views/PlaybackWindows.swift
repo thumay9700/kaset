@@ -73,7 +73,9 @@ struct PlaybackWindows: ViewModifier {
         return .init(
             isEnabled: enabled,
             allowsSynthetic: self.settings.notchPlayerOnNonNotchScreens,
-            showsLiveActivity: showsActivity
+            showsLiveActivity: showsActivity,
+            showsSong: enabled && self.settings.notchPlayerLiveActivityEnabled && self.settings.notchPlayerShowsSong
+                && self.player.currentTrack != nil && !self.player.isShowingAd
         )
     }
 

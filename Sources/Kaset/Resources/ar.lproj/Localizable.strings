@@ -743,3 +743,5 @@
 "Show playback controls when you hover below the notch." = "إظهار عناصر التحكم في التشغيل عند وضع المؤشر أسفل النتوء.";
 "Show a pill below the menu bar if no display has a notch." = "إظهار شريط مستدير أسفل شريط القوائم إذا لم تكن أي شاشة مزوّدة بنتوء.";
 "Show artwork and animated bars while music is playing." = "إظهار صورة الغلاف وأشرطة متحركة أثناء تشغيل الموسيقى.";
+"Show Song in Notch" = "إظهار الأغنية في النتوء";
+"Sign in to rate songs" = "سجّل الدخول لتقييم الأغاني";

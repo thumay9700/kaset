@@ -13,10 +13,16 @@ private struct NotchContentAppearance: ViewModifier {
 }
 
 struct NotchPlayerView: View {
+    private struct SongLineIdentity: Hashable {
+        let trackID: String
+        let text: NotchSongText
+    }
+
     let model: NotchPlayerViewModel
     let player: PlayerService
     let auth: AuthService
     let onSeekEditingChanged: ((Bool) -> Void)?
+    let onSongWidthChanged: ((CGFloat) -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -67,7 +73,7 @@ struct NotchPlayerView: View {
             identity: NotchContentAppearance(opacity: 1, scale: 1, blur: 0)
         )
         return self.expanded
-            .frame(width: max(0, frame.width - 32), height: max(0, frame.height - placement.notchRect.height))
+            .frame(width: frame.width, height: max(0, frame.height - placement.notchRect.height))
             .modifier(NotchContentAppearance(opacity: isExpanded ? 1 : 0, scale: isExpanded ? 1 : NotchAnimation.contentCloseScale, blur: 0))
             .animation(self.contentAnimation, value: isExpanded)
             .offset(y: placement.notchRect.height)
@@ -79,15 +85,18 @@ struct NotchPlayerView: View {
     private func collapsed(height: CGFloat) -> some View {
         Color.clear
             .overlay {
-                if self.model.showsLiveActivity, let track = self.player.currentTrack {
-                    HStack {
-                        SongThumbnailView(song: track, size: min(18, max(1, height - 2)), cornerRadius: 4)
-                        Spacer(minLength: 0)
-                        NotchWaveformView()
+                if let track = self.player.currentTrack {
+                    if self.model.showsSong {
+                        self.collapsedSong(track, height: height)
+                    } else if self.model.showsLiveActivity {
+                        HStack {
+                            self.smallArtwork(track, height: height)
+                            Spacer(minLength: 0)
+                            NotchWaveformView()
+                        }
+                        .padding(.horizontal, self.model.placement.isPhysicalNotch ? 6 : NotchSongLayout.syntheticPadding)
+                        .environment(\.layoutDirection, .leftToRight)
                     }
-                    .padding(.horizontal, 12)
-                    .environment(\.layoutDirection, .leftToRight)
-                    .accessibilityHidden(true)
                 }
             }
             .frame(height: height)
@@ -96,21 +105,84 @@ struct NotchPlayerView: View {
             .accessibilityIdentifier(AccessibilityID.NotchPlayer.collapsedPill)
     }
 
+    private func collapsedSong(_ track: Song, height: CGFloat) -> some View {
+        let placement = self.model.placement
+        let layout = NotchGeometry.songLayout(for: placement, textWidth: self.model.collapsedTextWidth)
+        let song = NotchSongText(title: track.title, artist: track.artistsDisplay)
+        let text = self.songLine(song, trackID: track.videoId, width: layout.textWidth)
+        return Group {
+            if placement.isPhysicalNotch {
+                let wing = max(0, (layout.width - placement.notchRect.width) / 2)
+                HStack(spacing: 0) {
+                    self.smallArtwork(track, height: height)
+                        .padding(.leading, NotchSongLayout.physicalOuterPadding)
+                        .frame(width: wing, alignment: .leading)
+                    Color.clear.frame(width: placement.notchRect.width)
+                    HStack(spacing: NotchSongLayout.physicalGap) {
+                        text
+                        self.songWaveform
+                    }
+                    .padding(.leading, NotchSongLayout.physicalInnerPadding)
+                    .padding(.trailing, NotchSongLayout.physicalOuterPadding)
+                    .frame(width: wing, alignment: .trailing)
+                }
+            } else {
+                HStack(spacing: NotchSongLayout.spacing) {
+                    self.smallArtwork(track, height: height)
+                    text
+                    self.songWaveform
+                }
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
+    }
+
+    private func songLine(_ song: NotchSongText, trackID: String, width: CGFloat) -> some View {
+        ZStack {
+            NotchMarquee(text: song.text, scrolls: self.player.isPlaying && !self.model.isExpanded && !self.model.keepsClosingControls,
+                         onMeasure: self.onSongWidthChanged)
+                .id(SongLineIdentity(trackID: trackID, text: song))
+                .transition(.opacity)
+        }
+        .frame(width: width)
+        .animation(self.songCrossfade, value: SongLineIdentity(trackID: trackID, text: song))
+    }
+
+    private var songWaveform: some View {
+        Color.clear.frame(width: NotchSongLayout.barsWidth, height: 13)
+            .overlay {
+                if self.model.showsLiveActivity, !self.model.isExpanded {
+                    NotchWaveformView()
+                }
+            }
+    }
+
+    private func smallArtwork(_ track: Song, height: CGFloat) -> some View {
+        NotchArtwork(song: track, size: min(NotchSongLayout.artSize, max(1, height - 2)), pixels: 96, cornerRadius: 6)
+            .accessibilityHidden(true)
+    }
+
     private var collapsedLabel: String {
-        let name = String(localized: "Notch Player")
-        guard let title = self.player.currentTrack?.title else { return name }
-        return "\(name), \(title)"
+        guard let track = self.player.currentTrack else { return String(localized: "Notch Player") }
+        return NotchSongText(title: track.title, artist: track.artistsDisplay).label
+    }
+
+    private var songCrossfade: Animation? {
+        self.reduceMotion ? nil : .easeInOut(duration: NotchMarqueePlan.crossfade)
     }
 
     private var expanded: some View {
-        VStack(spacing: 8) {
-            self.nowPlaying
-            SeekSlider(style: .nowPlaying, allowsWindowDragging: false, onEditingChanged: self.onSeekEditingChanged)
-                .accessibilityIdentifier(AccessibilityID.NotchPlayer.seekSlider)
-            self.transport
+        HStack(spacing: 12) {
+            self.artwork
+            VStack(alignment: .leading, spacing: 6) {
+                self.nowPlaying
+                SeekSlider(style: .notch, allowsWindowDragging: false, onEditingChanged: self.onSeekEditingChanged)
+                    .accessibilityIdentifier(AccessibilityID.NotchPlayer.seekSlider)
+                self.transport
+            }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .environment(\.playerControlStyle, .flat)
         .accessibilityElement(children: .contain)
@@ -118,56 +190,80 @@ struct NotchPlayerView: View {
     }
 
     private var nowPlaying: some View {
-        HStack(spacing: 10) {
-            self.artwork
-            VStack(alignment: .leading, spacing: 2) {
-                Text(self.player.currentTrack?.title ?? String(localized: "Not Playing"))
-                    .font(.headline)
-                    .accessibilityIdentifier(AccessibilityID.NotchPlayer.trackTitle)
-                if let artist = self.player.currentTrack?.artistsDisplay, !artist.isEmpty {
-                    Text(artist)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier(AccessibilityID.NotchPlayer.trackArtist)
-                }
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                self.expandedTitle
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(-1)
+                NotchRatingButton(control: .like(self.player), identifier: AccessibilityID.NotchPlayer.likeButton, isGuest: !self.auth.hasPersonalAccount)
+                NotchRatingButton(control: .dislike(self.player), identifier: AccessibilityID.NotchPlayer.dislikeButton, isGuest: !self.auth.hasPersonalAccount)
             }
-            .lineLimit(1)
-            Spacer(minLength: 0)
-            if self.auth.hasPersonalAccount {
-                PlayerControlButton(control: .dislike(self.player), size: 13, accessibilityID: AccessibilityID.NotchPlayer.dislikeButton)
-                PlayerControlButton(control: .like(self.player), size: 13, accessibilityID: AccessibilityID.NotchPlayer.likeButton)
-            }
+            Text(self.byline)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .accessibilityIdentifier(AccessibilityID.NotchPlayer.trackArtist)
         }
-        .foregroundStyle(.white)
+    }
+
+    private var byline: String {
+        guard let track = self.player.currentTrack else { return "" }
+        return [track.artistsDisplay, track.album?.title ?? ""].filter { !$0.isEmpty }.joined(separator: " • ")
+    }
+
+    private var expandedTitle: some View {
+        let title = self.player.currentTrack?.title ?? String(localized: "Not Playing")
+        let identity = SongLineIdentity(trackID: self.player.currentTrack?.videoId ?? "", text: NotchSongText(title: title, artist: ""))
+        return ZStack {
+            NotchMarquee(text: Text(title).font(.system(size: 15, weight: .semibold)), scrolls: self.model.isExpanded && self.player.isPlaying)
+                .id(identity)
+                .transition(.opacity)
+        }
+        .animation(self.songCrossfade, value: identity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(AccessibilityID.NotchPlayer.trackTitle)
     }
 
     @ViewBuilder
     private var artwork: some View {
         if let track = self.player.currentTrack {
-            SongThumbnailView(song: track, size: 48, cornerRadius: 8)
+            NotchArtwork(song: track, size: NotchSongLayout.expandedArtSize, pixels: 300, cornerRadius: 14)
+                .shadow(color: .black.opacity(0.35), radius: 5, y: 2)
                 .accessibilityHidden(true)
         } else {
             Image(systemName: "music.note")
                 .foregroundStyle(.secondary)
-                .frame(width: 48, height: 48)
-                .background(.white.opacity(0.12), in: .rect(cornerRadius: 8))
+                .frame(width: NotchSongLayout.expandedArtSize, height: NotchSongLayout.expandedArtSize)
+                .background(.white.opacity(0.12), in: .rect(cornerRadius: 14))
                 .accessibilityHidden(true)
         }
     }
 
     private var transport: some View {
-        HStack(spacing: 14) {
-            PlayerControlButton(control: .shuffle(self.player, cyclesSmartShuffle: false), size: 13)
-                .accessibilityIdentifier(AccessibilityID.NotchPlayer.shuffleButton)
-            PlayerControlButton(control: .previous(self.player))
-                .accessibilityIdentifier(AccessibilityID.NotchPlayer.previousButton)
-            PlayerControlButton(control: .playPause(self.player), size: 20)
-                .accessibilityIdentifier(AccessibilityID.NotchPlayer.playPauseButton)
-            PlayerControlButton(control: .next(self.player))
-                .accessibilityIdentifier(AccessibilityID.NotchPlayer.nextButton)
-            PlayerControlButton(control: .repeatMode(self.player), size: 13)
-                .accessibilityIdentifier(AccessibilityID.NotchPlayer.repeatButton)
+        HStack(spacing: 0) {
+            self.transportButton(.shuffle(self.player, cyclesSmartShuffle: false), size: 13, id: AccessibilityID.NotchPlayer.shuffleButton)
+            self.transportButton(.previous(self.player), size: 16, id: AccessibilityID.NotchPlayer.previousButton)
+            self.transportButton(.playPause(self.player), size: 30, id: AccessibilityID.NotchPlayer.playPauseButton)
+            self.transportButton(.next(self.player), size: 16, id: AccessibilityID.NotchPlayer.nextButton)
+            self.transportButton(.repeatMode(self.player), size: 13, id: AccessibilityID.NotchPlayer.repeatButton)
         }
         .disabled(self.player.hasNoLoadedMusicPlayback || self.player.isShowingAd)
+    }
+
+    private func transportButton(_ control: PlayerControl, size: CGFloat, id: String) -> some View {
+        Button(action: control.action) {
+            Image(systemName: control.symbol)
+                .font(.system(size: size, weight: .semibold))
+                .foregroundStyle(PlayerControlStyle.flat.foreground(isActive: control.isActive))
+                .frame(maxWidth: .infinity, minHeight: 34)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!control.isEnabled)
+        .help(control.label)
+        .accessibilityLabel(control.label)
+        .accessibilityValue(control.value ?? "")
+        .accessibilityIdentifier(id)
     }
 }

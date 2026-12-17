@@ -743,3 +743,5 @@
 "Show playback controls when you hover below the notch." = "İşaretçiyi çentiğin altında tuttuğunuzda oynatma denetimlerini gösterir.";
 "Show a pill below the menu bar if no display has a notch." = "Hiçbir ekranda çentik yoksa menü çubuğunun altında bir kapsül gösterir.";
 "Show artwork and animated bars while music is playing." = "Müzik çalarken albüm kapağını ve hareketli çubukları gösterir.";
+"Show Song in Notch" = "Şarkıyı Çentikte Göster";
+"Sign in to rate songs" = "Şarkıları değerlendirmek için oturum aç";

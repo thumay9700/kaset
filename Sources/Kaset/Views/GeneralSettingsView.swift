@@ -93,6 +93,8 @@ struct GeneralSettingsView: View {
             Toggle(String(localized: "Show Live Activity in Notch"), isOn: self.$settings.notchPlayerLiveActivityEnabled)
                 .help(String(localized: "Show artwork and animated bars while music is playing."))
                 .disabled(!self.settings.notchPlayerEnabled)
+            Toggle(String(localized: "Show Song in Notch"), isOn: self.$settings.notchPlayerShowsSong)
+                .disabled(!self.settings.notchPlayerEnabled || !self.settings.notchPlayerLiveActivityEnabled)
         }
     }
 

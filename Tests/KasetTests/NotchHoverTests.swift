@@ -4,7 +4,7 @@ import Testing
 
 struct NotchHoverTests {
     private let collapsed = CGRect(x: 1404, y: 1661, width: 200, height: 31)
-    private let expanded = CGRect(x: 1306, y: 1503, width: 396, height: 189)
+    private let expanded = CGRect(x: 1304, y: 1535, width: 400, height: 157)
     private let edge = CGPoint(x: 1504, y: 1692)
     private let outside = CGPoint(x: 2400, y: 1092)
 
@@ -68,7 +68,7 @@ struct NotchHoverTests {
     @Test func transitionHitAreaUsesBothEndpoints() {
         let closed = NotchSurface(placement: self.placement, expanded: false, live: false)
         let open = NotchSurface(placement: self.placement, expanded: true, live: false)
-        let lowerControl = CGPoint(x: 1504, y: 1535)
+        let lowerControl = CGPoint(x: 1504, y: 1560)
         #expect(!closed.contains(lowerControl))
         #expect(open.contains(lowerControl, transitioningFrom: closed))
         #expect(closed.contains(lowerControl, transitioningFrom: open))
@@ -87,7 +87,7 @@ struct NotchHoverTests {
     @Test func transparentCornersAndPanelMarginAreNotClickable() {
         let surface = NotchSurface(placement: self.placement, expanded: true, live: false)
         let panel = NotchGeometry.panelRect(for: self.placement)
-        #expect(panel.size == CGSize(width: 420, height: 201))
+        #expect(panel.size == CGSize(width: 444, height: 169))
         #expect(surface.contains(self.edge))
         #expect(!surface.contains(CGPoint(x: surface.rect.minX + 1, y: surface.rect.minY + 1)))
         #expect(!surface.contains(CGPoint(x: panel.midX, y: panel.minY + 1)))

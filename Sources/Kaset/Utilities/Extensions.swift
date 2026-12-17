@@ -20,16 +20,21 @@ extension TimeInterval {
 
 extension URL {
     var highQualityThumbnailURL: URL? {
-        guard host?.contains("ytimg.com") == true || host?.contains("googleusercontent.com") == true else {
-            return self
-        }
+        self.highQualityThumbnailURL(minimumPixels: 226)
+    }
 
-        var urlString = absoluteString
-
-        urlString = urlString.replacingOccurrences(of: "w60-h60", with: "w226-h226")
-        urlString = urlString.replacingOccurrences(of: "w120-h120", with: "w226-h226")
-
-        return URL(string: urlString)
+    func highQualityThumbnailURL(minimumPixels: Int) -> URL? {
+        guard let host = self.host,
+              ["ytimg.com", "googleusercontent.com"].contains(where: { host == $0 || host.hasSuffix(".\($0)") })
+        else { return self }
+        let url = self.absoluteString
+        let sizes = /w([0-9]+)-h([0-9]+)/
+        guard let match = url.firstMatch(of: sizes), let width = Int(match.1), let height = Int(match.2),
+              width == height, width < minimumPixels
+        else { return self }
+        var sized = url
+        sized.replaceSubrange(match.range, with: "w\(minimumPixels)-h\(minimumPixels)")
+        return URL(string: sized)
     }
 }
 

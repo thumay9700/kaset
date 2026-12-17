@@ -54,8 +54,9 @@ struct NotchSurface: Equatable {
     let topRadius: CGFloat
     let bottomRadius: CGFloat
 
-    init(placement: NotchPlacement, expanded: Bool, live: Bool) {
-        self.rect = expanded ? NotchGeometry.expandedRect(for: placement) : NotchGeometry.collapsedRect(for: placement, live: live)
+    init(placement: NotchPlacement, expanded: Bool, live: Bool, textWidth: CGFloat? = nil) {
+        self.rect = expanded ? NotchGeometry.expandedRect(for: placement)
+            : NotchGeometry.collapsedRect(for: placement, live: live, textWidth: textWidth)
         self.topRadius = expanded ? 16 : 6
         self.bottomRadius = expanded ? 24 : 9
     }

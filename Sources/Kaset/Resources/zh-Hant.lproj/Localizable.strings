@@ -742,3 +742,5 @@
 "Show playback controls when you hover below the notch." = "將指標停在瀏海下方時顯示播放控制項。";
 "Show a pill below the menu bar if no display has a notch." = "若沒有配備瀏海的顯示器，則在選單列下方顯示膠囊形面板。";
 "Show artwork and animated bars while music is playing." = "播放音樂時顯示封面和動態音條。";
+"Show Song in Notch" = "在瀏海處顯示歌曲";
+"Sign in to rate songs" = "登入即可評價歌曲";

@@ -743,3 +743,5 @@
 "Show playback controls when you hover below the notch." = "Показывать элементы управления воспроизведением при наведении указателя под вырез.";
 "Show a pill below the menu bar if no display has a notch." = "Показывать округлую панель под строкой меню, если ни на одном дисплее нет выреза.";
 "Show artwork and animated bars while music is playing." = "Показывать обложку и анимированные полоски во время воспроизведения музыки.";
+"Show Song in Notch" = "Показывать песню у выреза";
+"Sign in to rate songs" = "Войдите, чтобы оценивать песни";

@@ -5,6 +5,7 @@ struct NowPlayingCapsuleSlider: View {
     let accessibilityLabel: String
     var accessibilityValue: String?
     var onEditingChanged: ((Bool) -> Void)?
+    var height: CGFloat = 16
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.layoutDirection) private var layoutDirection
@@ -36,7 +37,7 @@ struct NowPlayingCapsuleSlider: View {
                     .onEnded { _ in self.onEditingChanged?(false) }
             )
         }
-        .frame(height: 16)
+        .frame(height: self.height)
         .onHover { self.isHovering = $0 }
         .onChange(of: self.isDragging) { _, dragging in
             self.onEditingChanged?(dragging)

@@ -4,6 +4,7 @@ struct SeekSlider: View {
     enum Style {
         case mini
         case nowPlaying
+        case notch
     }
 
     var style = Style.mini
@@ -18,7 +19,7 @@ struct SeekSlider: View {
         let canSeek = player.duration > 0 && !player.isCurrentItemLive && !player.isShowingAd
         let time = self.scrub.time(progress: player.progress, duration: player.duration)
         let isMini = self.style == .mini
-        VStack(spacing: isMini ? 8 : 4) {
+        VStack(spacing: self.style == .notch ? 1 : (isMini ? 8 : 4)) {
             self.slider
                 .disabled(!canSeek)
             HStack {
@@ -26,7 +27,7 @@ struct SeekSlider: View {
                 Spacer()
                 Text(player.isCurrentItemLive ? String(localized: "LIVE") : "-\((player.duration - time).playbackClock)")
             }
-            .font(.system(size: isMini ? 9 : 11, weight: .semibold))
+            .font(.system(size: self.style == .notch ? 10 : (isMini ? 9 : 11), weight: .semibold))
             .monospacedDigit()
             .foregroundStyle(.white.opacity(isMini ? 0.76 : 0.55))
             .shadow(color: .black.opacity(isMini ? 0.56 : 0), radius: 2, y: 1)
@@ -51,12 +52,13 @@ struct SeekSlider: View {
                 .controlSize(.small)
                 .tint(PackageResourceLookup.brandAccent)
                 .accessibilityIdentifier(AccessibilityID.MiniPlayer.seekSlider)
-        case .nowPlaying:
+        case .nowPlaying, .notch:
             NowPlayingCapsuleSlider(
                 value: fraction,
                 accessibilityLabel: String(localized: "Playback position"),
                 accessibilityValue: self.scrub.time(progress: self.playerService.progress, duration: self.playerService.duration).playbackClock,
-                onEditingChanged: self.editingChanged
+                onEditingChanged: self.editingChanged,
+                height: self.style == .notch ? 12 : 16
             )
         }
     }

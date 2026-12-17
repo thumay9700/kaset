@@ -743,3 +743,5 @@
 "Show playback controls when you hover below the notch." = "Visa uppspelningsreglagen när pekaren förs under utskärningen.";
 "Show a pill below the menu bar if no display has a notch." = "Visa en kapsel under menyraden om ingen skärm har en utskärning.";
 "Show artwork and animated bars while music is playing." = "Visa omslag och animerade staplar när musik spelas.";
+"Show Song in Notch" = "Visa låt vid utskärningen";
+"Sign in to rate songs" = "Logga in för att betygsätta låtar";

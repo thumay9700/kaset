@@ -13,8 +13,12 @@ Kaset or covering the menu bar on either side of the notch.
 
 Use one non-activating AppKit panel. Prefer the physical notch derived from
 AppKit's auxiliary areas. Otherwise use a centered synthetic pill on the
-main screen, capped to the menu bar's height. Artwork and the waveform expand the collapsed silhouette by 28 points on
-each side while enabled and playing.
+main screen, capped to the menu bar's height. Artwork and the waveform use
+28-point baseline wings. When the current song is shown, measure the text
+and grow the silhouette inside the same panel: up to 420 points on a
+synthetic screen, or two equal wings with up to 160 points of text in the
+right wing on a physical notch. Overflowing text uses a SwiftUI animation
+timeline only while playback is active and the text is visible.
 
 Place the panel at `.statusBar`, one level above `.mainMenuWindow` on macOS,
 so the top can visually merge with the notch or cover the center of the menu
