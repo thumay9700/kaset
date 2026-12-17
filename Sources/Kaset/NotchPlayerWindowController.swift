@@ -3,8 +3,19 @@ import SwiftUI
 
 @MainActor
 private final class NotchPanel: NSPanel {
+    var isSeeking = false {
+        didSet {
+            guard oldValue != self.isSeeking else { return }
+            if self.isSeeking {
+                self.makeKey()
+            } else if self.isKeyWindow {
+                self.resignKey()
+            }
+        }
+    }
+
     override var canBecomeKey: Bool {
-        false
+        self.isSeeking
     }
 
     override var canBecomeMain: Bool {
@@ -110,6 +121,7 @@ final class NotchPlayerWindowController {
         let frame = NotchGeometry.collapsedRect(for: placement)
         let panel = NotchPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isFloatingPanel = true
+        panel.becomesKeyOnlyIfNeeded = true
         panel.hidesOnDeactivate = false
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -119,7 +131,9 @@ final class NotchPlayerWindowController {
         panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .ignoresCycle, .stationary]
         panel.identifier = NSUserInterfaceItemIdentifier(AccessibilityID.NotchPlayer.container)
-        let hostingView = Self.makeHostingView(model: model, player: player, auth: auth)
+        let hostingView = Self.makeHostingView(model: model, player: player, auth: auth) { [weak panel] isSeeking in
+            panel?.isSeeking = isSeeking
+        }
         hostingView.hoverChanged = { [weak self] in self?.hoverChanged($0) }
         panel.contentView = hostingView
         self.model = model
@@ -127,8 +141,10 @@ final class NotchPlayerWindowController {
         panel.orderFrontRegardless()
     }
 
-    static func makeHostingView(model: NotchPlayerViewModel, player: PlayerService, auth: AuthService) -> NotchHostingView {
-        let content = NotchPlayerView(model: model, player: player, auth: auth)
+    static func makeHostingView(
+        model: NotchPlayerViewModel, player: PlayerService, auth: AuthService, onSeekEditingChanged: ((Bool) -> Void)? = nil
+    ) -> NotchHostingView {
+        let content = NotchPlayerView(model: model, player: player, auth: auth, onSeekEditingChanged: onSeekEditingChanged)
             .environment(player)
             .environment(WebKitManager.shared)
             .environment(auth)

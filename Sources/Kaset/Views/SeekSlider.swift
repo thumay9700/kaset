@@ -8,6 +8,7 @@ struct SeekSlider: View {
 
     var style = Style.mini
     var allowsWindowDragging = true
+    var onEditingChanged: ((Bool) -> Void)?
 
     @Environment(PlayerService.self) private var playerService
     @State private var scrub = SeekScrub.idle
@@ -61,6 +62,7 @@ struct SeekSlider: View {
     }
 
     private func editingChanged(_ editing: Bool) {
+        self.onEditingChanged?(editing)
         guard !editing, let target = self.scrub.commit(duration: self.playerService.duration) else { return }
         Task { await self.playerService.seek(to: target) }
     }

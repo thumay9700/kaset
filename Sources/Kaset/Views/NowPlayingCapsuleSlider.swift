@@ -33,6 +33,7 @@ struct NowPlayingCapsuleSlider: View {
                         let fromLeading = self.layoutDirection == .leftToRight ? gesture.location.x - frame.minX : frame.maxX - gesture.location.x
                         self.value = min(max(fromLeading / max(frame.width, 1), 0), 1)
                     }
+                    .onEnded { _ in self.onEditingChanged?(false) }
             )
         }
         .frame(height: 16)

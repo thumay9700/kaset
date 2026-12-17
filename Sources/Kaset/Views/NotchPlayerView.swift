@@ -4,6 +4,7 @@ struct NotchPlayerView: View {
     let model: NotchPlayerViewModel
     let player: PlayerService
     let auth: AuthService
+    let onSeekEditingChanged: ((Bool) -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -57,7 +58,7 @@ struct NotchPlayerView: View {
         let shape = UnevenRoundedRectangle(bottomLeadingRadius: 22, bottomTrailingRadius: 22)
         return VStack(spacing: 8) {
             self.nowPlaying
-            SeekSlider(style: .nowPlaying, allowsWindowDragging: false)
+            SeekSlider(style: .nowPlaying, allowsWindowDragging: false, onEditingChanged: self.onSeekEditingChanged)
                 .accessibilityIdentifier(AccessibilityID.NotchPlayer.seekSlider)
             self.transport
         }
