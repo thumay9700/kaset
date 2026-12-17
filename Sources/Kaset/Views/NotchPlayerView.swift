@@ -6,53 +6,64 @@ struct NotchPlayerView: View {
     let auth: AuthService
     let onSeekEditingChanged: ((Bool) -> Void)?
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
-        Group {
-            if self.model.isExpanded {
-                VStack(spacing: 0) {
-                    Color.black.frame(width: self.model.placement.notchRect.width, height: self.model.placement.notchRect.height)
-                    self.expanded
-                }
-                .transition(.scale(scale: 0.72, anchor: .top).combined(with: .opacity))
-            } else {
-                self.collapsed
-                    .transition(.identity)
-            }
+        let presentation = self.model.presentation
+        let frame = NotchGeometry.panelRect(for: self.model.placement)
+        let surface = presentation.surface
+        ZStack(alignment: .top) {
+            surface.shape.fill(.black)
+                .shadow(color: .black.opacity(0.35), radius: 5, y: 3)
+                .frame(width: surface.rect.width, height: surface.rect.height)
+                .offset(x: surface.rect.midX - frame.midX)
+                .accessibilityHidden(true)
+            self.contents(surface: surface, opacity: presentation.opacity)
+                .offset(x: surface.rect.midX - frame.midX)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .animation(self.reduceMotion ? nil : AppAnimation.spring, value: self.model.isExpanded)
         .environment(\.colorScheme, .dark)
     }
 
-    private var collapsed: some View {
+    private func contents(surface: NotchSurface, opacity: Double) -> some View {
         let placement = self.model.placement
-        let live = self.model.showsLiveActivity
-        let size = NotchGeometry.collapsedRect(for: placement).size
-        return UnevenRoundedRectangle(
-            topLeadingRadius: 0,
-            bottomLeadingRadius: size.height / 2,
-            bottomTrailingRadius: size.height / 2,
-            topTrailingRadius: 0
-        )
-        .fill(.black)
-        .overlay {
-            if live, let track = self.player.currentTrack {
-                HStack {
-                    SongThumbnailView(song: track, size: min(18, size.height - 2), cornerRadius: 4)
-                    Spacer(minLength: 0)
-                    NotchWaveformView()
-                }
-                .padding(.horizontal, 10)
-                .environment(\.layoutDirection, .leftToRight)
-                .accessibilityHidden(true)
+        let expanded = NotchGeometry.expandedRect(for: placement)
+        return ZStack(alignment: .top) {
+            self.collapsed(height: placement.notchRect.height)
+                .opacity(1 - opacity)
+                .allowsHitTesting(false)
+                .accessibilityHidden(self.model.isExpanded)
+            if self.model.keepsControlsMounted {
+                self.expanded
+                    .frame(width: max(0, expanded.width - 32), height: max(0, expanded.height - placement.notchRect.height))
+                    .scaleEffect(0.97 + 0.03 * opacity, anchor: .top)
+                    .blur(radius: (1 - opacity) * 2)
+                    .opacity(opacity)
+                    .offset(y: placement.notchRect.height)
+                    .allowsHitTesting(self.model.isExpanded && opacity > 0.9)
+                    .accessibilityHidden(!self.model.isExpanded)
             }
         }
-        .frame(width: size.width, height: size.height)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(self.collapsedLabel)
-        .accessibilityIdentifier(AccessibilityID.NotchPlayer.collapsedPill)
+        .frame(width: surface.rect.width, height: surface.rect.height, alignment: .top)
+        .clipShape(surface.shape)
+    }
+
+    private func collapsed(height: CGFloat) -> some View {
+        Color.clear
+            .overlay {
+                if self.model.showsLiveActivity, let track = self.player.currentTrack {
+                    HStack {
+                        SongThumbnailView(song: track, size: min(18, max(1, height - 2)), cornerRadius: 4)
+                        Spacer(minLength: 0)
+                        NotchWaveformView()
+                    }
+                    .padding(.horizontal, 12)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .accessibilityHidden(true)
+                }
+            }
+            .frame(height: height)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(self.collapsedLabel)
+            .accessibilityIdentifier(AccessibilityID.NotchPlayer.collapsedPill)
     }
 
     private var collapsedLabel: String {
@@ -62,8 +73,7 @@ struct NotchPlayerView: View {
     }
 
     private var expanded: some View {
-        let shape = UnevenRoundedRectangle(bottomLeadingRadius: 22, bottomTrailingRadius: 22)
-        return VStack(spacing: 8) {
+        VStack(spacing: 8) {
             self.nowPlaying
             SeekSlider(style: .nowPlaying, allowsWindowDragging: false, onEditingChanged: self.onSeekEditingChanged)
                 .accessibilityIdentifier(AccessibilityID.NotchPlayer.seekSlider)
@@ -72,9 +82,6 @@ struct NotchPlayerView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.black.opacity(0.94), in: shape)
-        .compatGlass(interactive: true, in: shape)
-        .clipShape(shape)
         .environment(\.playerControlStyle, .flat)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.NotchPlayer.expandedPanel)

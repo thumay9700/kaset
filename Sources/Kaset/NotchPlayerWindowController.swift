@@ -29,6 +29,46 @@ final class NotchPlayerViewModel {
     var placement: NotchPlacement
     var showsLiveActivity: Bool
     var isExpanded = false
+    var motion: NotchMotion?
+    var now: Duration = .zero
+    var reduceMotion = false
+
+    var keepsControlsMounted: Bool {
+        self.isExpanded || self.motion != nil
+    }
+
+    var presentation: (surface: NotchSurface, opacity: Double) {
+        self.motion?.presentation(at: self.now) ?? (self.target, self.isExpanded ? 1 : 0)
+    }
+
+    private var target: NotchSurface {
+        NotchSurface(placement: self.placement, expanded: self.isExpanded, live: self.showsLiveActivity)
+    }
+
+    func transition(expanded: Bool, live: Bool) {
+        guard expanded != self.isExpanded || live != self.showsLiveActivity else { return }
+        if expanded, self.isExpanded {
+            self.showsLiveActivity = live
+            return
+        }
+        let current = self.presentation
+        self.isExpanded = expanded
+        self.showsLiveActivity = live
+        guard !self.reduceMotion else {
+            self.motion = nil
+            return
+        }
+        self.motion = NotchMotion(
+            start: self.now, from: current.surface, to: self.target, fromOpacity: current.opacity, isOpening: expanded
+        )
+    }
+
+    func advance(to now: Duration) {
+        self.now = now
+        if let motion, now - motion.start >= NotchMotion.duration {
+            self.motion = nil
+        }
+    }
 
     init(placement: NotchPlacement, showsLiveActivity: Bool) {
         self.placement = placement
@@ -51,8 +91,11 @@ final class NotchPlayerWindowController {
     private var auth: AuthService?
     private var panel: NotchPanel?
     private var model: NotchPlayerViewModel?
-    private var collapseTask: Task<Void, Never>?
-    private var mouseUpMonitor: Any?
+    private let epoch = ContinuousClock.now
+    private var hover = NotchHover()
+    private var pointerTask: Task<Void, Never>?
+    private var globalPointerMonitor: Any?
+    private var localPointerMonitor: Any?
     private var screenTask: Task<Void, Never>?
     private var spaceTask: Task<Void, Never>?
 
@@ -109,17 +152,23 @@ final class NotchPlayerWindowController {
             return
         }
         if model.placement != placement {
-            self.stopTrackingCollapse()
+            self.hover = NotchHover()
+            model.motion = nil
             model.isExpanded = false
             model.placement = placement
+            let frame = NotchGeometry.panelRect(for: placement)
+            if panel.frame != frame {
+                panel.setFrame(frame, display: true)
+            }
         }
-        model.showsLiveActivity = self.configuration.showsLiveActivity
-        self.resize(panel, using: model)
+        model.advance(to: self.epoch.duration(to: .now))
+        model.transition(expanded: model.isExpanded, live: self.configuration.showsLiveActivity)
+        self.samplePointer()
     }
 
     private func show(at placement: NotchPlacement, player: PlayerService, auth: AuthService) {
         let model = NotchPlayerViewModel(placement: placement, showsLiveActivity: self.configuration.showsLiveActivity)
-        let frame = NotchGeometry.collapsedRect(for: placement)
+        let frame = NotchGeometry.panelRect(for: placement)
         let panel = NotchPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isFloatingPanel = true
         panel.becomesKeyOnlyIfNeeded = true
@@ -129,17 +178,21 @@ final class NotchPlayerWindowController {
         panel.hasShadow = false
         panel.isReleasedWhenClosed = false
         panel.isMovable = false
+        panel.acceptsMouseMovedEvents = true
+        panel.ignoresMouseEvents = true
         panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .ignoresCycle, .stationary]
         panel.identifier = NSUserInterfaceItemIdentifier(AccessibilityID.NotchPlayer.container)
-        let hostingView = Self.makeHostingView(model: model, player: player, auth: auth) { [weak panel] isSeeking in
+        let hostingView = Self.makeHostingView(model: model, player: player, auth: auth) { [weak panel, weak self] isSeeking in
             panel?.isSeeking = isSeeking
+            self?.samplePointer()
         }
-        hostingView.hoverChanged = { [weak self] in self?.hoverChanged($0) }
         panel.contentView = hostingView
         self.model = model
         self.panel = panel
         panel.orderFrontRegardless()
+        self.monitorPointer()
+        self.samplePointer()
     }
 
     static func makeHostingView(
@@ -157,80 +210,72 @@ final class NotchPlayerWindowController {
         return hostingView
     }
 
-    private func hoverChanged(_ hovering: Bool) {
-        self.collapseTask?.cancel()
-        self.collapseTask = nil
-        guard let panel = self.panel, let model = self.model else { return }
-        if hovering, !model.isExpanded {
-            HapticService.toggle()
-            model.isExpanded = true
-            self.monitorMouseUp()
-            self.resize(panel, using: model)
-        } else if !hovering, model.isExpanded {
-            self.scheduleCollapse()
+    private func monitorPointer() {
+        let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged, .leftMouseUp, .rightMouseUp, .otherMouseUp]
+        self.globalPointerMonitor = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] _ in
+            MainActor.assumeIsolated { self?.samplePointer() }
         }
-    }
-
-    private func monitorMouseUp() {
-        self.mouseUpMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseUp, .rightMouseUp, .otherMouseUp]) { [weak self] event in
-            Task { @MainActor [weak self] in self?.checkAfterMouseUp() }
+        self.localPointerMonitor = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
+            MainActor.assumeIsolated { self?.samplePointer() }
             return event
         }
-    }
-
-    private func checkAfterMouseUp() {
-        guard self.model?.isExpanded == true, let panel = self.panel, !panel.frame.contains(NSEvent.mouseLocation) else { return }
-        self.scheduleCollapse()
-    }
-
-    private func scheduleCollapse() {
-        self.collapseTask?.cancel()
-        self.collapseTask = Task { @MainActor [weak self] in
-            repeat {
+        self.pointerTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled, let interval = self?.samplingInterval {
                 do {
-                    try await Task.sleep(for: .milliseconds(250))
+                    try await Task.sleep(for: interval)
                 } catch {
                     return
                 }
-            } while self?.isHandlingDrag == true
-            self?.collapseIfOutside()
+                self?.samplePointer()
+            }
         }
     }
 
-    private var isHandlingDrag: Bool {
-        self.panel?.isSeeking == true || NSEvent.pressedMouseButtons != 0
+    private var samplingInterval: Duration {
+        self.hover.isPending || self.model?.motion != nil ? .milliseconds(16) : .milliseconds(50)
     }
 
-    private func collapseIfOutside() {
-        self.collapseTask = nil
-        guard let panel = self.panel, let model = self.model, !panel.frame.contains(NSEvent.mouseLocation) else { return }
-        self.stopTrackingCollapse()
-        model.isExpanded = false
-        self.resize(panel, using: model)
-    }
-
-    private func stopTrackingCollapse() {
-        self.collapseTask?.cancel()
-        self.collapseTask = nil
-        if let mouseUpMonitor = self.mouseUpMonitor {
-            NSEvent.removeMonitor(mouseUpMonitor)
-            self.mouseUpMonitor = nil
+    private func samplePointer() {
+        guard let model = self.model, let panel = self.panel else { return }
+        let cursor = NSEvent.mouseLocation
+        let now = self.epoch.duration(to: .now)
+        let dragging = panel.isSeeking || NSEvent.pressedMouseButtons != 0
+        model.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if model.motion != nil {
+            model.advance(to: now)
         }
-    }
-
-    private func resize(_ panel: NotchPanel, using model: NotchPlayerViewModel) {
-        let frame = model.isExpanded
-            ? NotchGeometry.expandedRect(for: model.placement)
-            : NotchGeometry.collapsedRect(for: model.placement)
-        guard panel.frame != frame else { return }
-        panel.setFrame(frame, display: true)
-        if model.isExpanded, !frame.contains(NSEvent.mouseLocation) {
-            self.scheduleCollapse()
+        self.hover.update(
+            cursor: cursor, now: now, collapsed: NotchGeometry.collapsedRect(for: model.placement, live: model.showsLiveActivity),
+            expanded: NotchGeometry.expandedRect(for: model.placement), dragging: dragging
+        )
+        if self.hover.isExpanded != model.isExpanded {
+            if self.hover.isExpanded {
+                HapticService.toggle()
+            }
+            model.advance(to: now)
+            model.transition(expanded: self.hover.isExpanded, live: model.showsLiveActivity)
+        }
+        if panel.isSeeking || (model.motion != nil && !model.isExpanded) {
+            return
+        }
+        let shouldIgnore = !model.presentation.surface.contains(cursor)
+        if panel.ignoresMouseEvents != shouldIgnore {
+            panel.ignoresMouseEvents = shouldIgnore
         }
     }
 
     private func removePanel() {
-        self.stopTrackingCollapse()
+        self.pointerTask?.cancel()
+        self.pointerTask = nil
+        if let global = self.globalPointerMonitor {
+            NSEvent.removeMonitor(global)
+        }
+        if let local = self.localPointerMonitor {
+            NSEvent.removeMonitor(local)
+        }
+        self.globalPointerMonitor = nil
+        self.localPointerMonitor = nil
+        self.hover = NotchHover()
         let panel = self.panel
         self.panel = nil
         self.model = nil
@@ -242,39 +287,7 @@ final class NotchPlayerWindowController {
 
 @MainActor
 final class NotchHostingView: NSHostingView<AnyView> {
-    var hoverChanged: ((Bool) -> Void)?
-    private var hoverArea: NSTrackingArea?
-
     override func acceptsFirstMouse(for _: NSEvent?) -> Bool {
         true
-    }
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        guard self.hoverArea == nil else { return }
-        let area = NSTrackingArea(
-            rect: .zero,
-            options: [.inVisibleRect, .mouseEnteredAndExited, .activeAlways, .enabledDuringMouseDrag],
-            owner: self,
-            userInfo: nil
-        )
-        self.addTrackingArea(area)
-        self.hoverArea = area
-    }
-
-    override func mouseEntered(with event: NSEvent) {
-        if event.trackingArea === self.hoverArea {
-            self.hoverChanged?(true)
-        } else {
-            super.mouseEntered(with: event)
-        }
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        if event.trackingArea === self.hoverArea {
-            self.hoverChanged?(false)
-        } else {
-            super.mouseExited(with: event)
-        }
     }
 }
