@@ -118,14 +118,25 @@ final class NotchPlayerWindowController {
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .ignoresCycle, .stationary]
         panel.identifier = NSUserInterfaceItemIdentifier(AccessibilityID.NotchPlayer.container)
-        let hostingView = NotchHostingView(rootView: NotchPlayerView(model: model, player: player, auth: auth))
-        hostingView.sizingOptions = []
-        hostingView.safeAreaRegions = []
+        let hostingView = Self.makeHostingView(model: model, player: player, auth: auth)
         hostingView.hoverChanged = { [weak self] in self?.hoverChanged($0) }
         panel.contentView = hostingView
         self.model = model
         self.panel = panel
         panel.orderFrontRegardless()
+    }
+
+    static func makeHostingView(model: NotchPlayerViewModel, player: PlayerService, auth: AuthService) -> NotchHostingView {
+        let content = NotchPlayerView(model: model, player: player, auth: auth)
+            .environment(player)
+            .environment(WebKitManager.shared)
+            .environment(auth)
+            .environment(FavoritesManager.shared)
+            .environment(SongLikeStatusManager.shared)
+        let hostingView = NotchHostingView(rootView: AnyView(content))
+        hostingView.sizingOptions = []
+        hostingView.safeAreaRegions = []
+        return hostingView
     }
 
     private func hoverChanged(_ hovering: Bool) {
@@ -184,7 +195,7 @@ final class NotchPlayerWindowController {
 }
 
 @MainActor
-private final class NotchHostingView: NSHostingView<NotchPlayerView> {
+final class NotchHostingView: NSHostingView<AnyView> {
     var hoverChanged: ((Bool) -> Void)?
     private var hoverArea: NSTrackingArea?
 
