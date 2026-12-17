@@ -116,7 +116,7 @@ final class NotchPlayerWindowController {
         panel.hasShadow = false
         panel.isReleasedWhenClosed = false
         panel.level = .floating
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .stationary]
+        panel.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .ignoresCycle, .stationary]
         panel.identifier = NSUserInterfaceItemIdentifier(AccessibilityID.NotchPlayer.container)
         let hostingView = NotchHostingView(rootView: NotchPlayerView(model: model, player: player, auth: auth))
         hostingView.sizingOptions = []
