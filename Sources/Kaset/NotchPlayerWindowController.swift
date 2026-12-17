@@ -205,9 +205,12 @@ final class NotchPlayerWindowController {
     private func removePanel() {
         self.collapseTask?.cancel()
         self.collapseTask = nil
-        self.panel?.orderOut(nil)
+        let panel = self.panel
         self.panel = nil
         self.model = nil
+        panel?.isSeeking = false
+        panel?.contentView = nil
+        panel?.close()
     }
 }
 
