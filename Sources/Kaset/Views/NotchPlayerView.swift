@@ -50,8 +50,15 @@ struct NotchPlayerView: View {
             }
         }
         .frame(width: size.width, height: size.height)
-        .accessibilityLabel(String(localized: "Notch Player"))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(self.collapsedLabel)
         .accessibilityIdentifier(AccessibilityID.NotchPlayer.collapsedPill)
+    }
+
+    private var collapsedLabel: String {
+        let name = String(localized: "Notch Player")
+        guard let title = self.player.currentTrack?.title else { return name }
+        return "\(name), \(title)"
     }
 
     private var expanded: some View {
@@ -90,10 +97,8 @@ struct NotchPlayerView: View {
             .lineLimit(1)
             Spacer(minLength: 0)
             if self.auth.hasPersonalAccount {
-                PlayerControlButton(control: .dislike(self.player), size: 13)
-                    .accessibilityIdentifier(AccessibilityID.NotchPlayer.dislikeButton)
-                PlayerControlButton(control: .like(self.player), size: 13)
-                    .accessibilityIdentifier(AccessibilityID.NotchPlayer.likeButton)
+                PlayerControlButton(control: .dislike(self.player), size: 13, accessibilityID: AccessibilityID.NotchPlayer.dislikeButton)
+                PlayerControlButton(control: .like(self.player), size: 13, accessibilityID: AccessibilityID.NotchPlayer.likeButton)
             }
         }
         .foregroundStyle(.white)
