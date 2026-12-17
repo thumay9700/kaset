@@ -29,45 +29,42 @@ final class NotchPlayerViewModel {
     var placement: NotchPlacement
     var showsLiveActivity: Bool
     var isExpanded = false
-    var motion: NotchMotion?
-    var now: Duration = .zero
-    var reduceMotion = false
+    private(set) var keepsClosingControls = false
+    private(set) var transitionSource: NotchSurface?
+    private var transitionID = 0
 
-    var keepsControlsMounted: Bool {
-        self.isExpanded || self.motion != nil
-    }
-
-    var presentation: (surface: NotchSurface, opacity: Double) {
-        self.motion?.presentation(at: self.now) ?? (self.target, self.isExpanded ? 1 : 0)
-    }
-
-    private var target: NotchSurface {
+    var surface: NotchSurface {
         NotchSurface(placement: self.placement, expanded: self.isExpanded, live: self.showsLiveActivity)
     }
 
-    func transition(expanded: Bool, live: Bool) {
+    func transition(expanded: Bool, live: Bool, onSettled: @escaping () -> Void) {
         guard expanded != self.isExpanded || live != self.showsLiveActivity else { return }
-        if expanded, self.isExpanded {
+        if expanded == self.isExpanded, expanded {
             self.showsLiveActivity = live
             return
         }
-        let current = self.presentation
-        self.isExpanded = expanded
-        self.showsLiveActivity = live
-        guard !self.reduceMotion else {
-            self.motion = nil
-            return
+        self.transitionID += 1
+        let id = self.transitionID
+        self.transitionSource = self.keepsClosingControls ? self.transitionSource : self.surface
+        self.keepsClosingControls = !expanded && (self.isExpanded || self.keepsClosingControls)
+        let animation = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : NotchAnimation.silhouette(expanded: expanded)
+        withAnimation(animation, completionCriteria: .removed) {
+            self.isExpanded = expanded
+            self.showsLiveActivity = live
+        } completion: { [weak self] in
+            guard let self, self.transitionID == id else { return }
+            self.transitionSource = nil
+            self.keepsClosingControls = false
+            onSettled()
         }
-        self.motion = NotchMotion(
-            start: self.now, from: current.surface, to: self.target, fromOpacity: current.opacity, isOpening: expanded
-        )
     }
 
-    func advance(to now: Duration) {
-        self.now = now
-        if let motion, now - motion.start >= NotchMotion.duration {
-            self.motion = nil
-        }
+    func relocate(to placement: NotchPlacement) {
+        self.transitionID += 1
+        self.transitionSource = nil
+        self.keepsClosingControls = false
+        self.isExpanded = false
+        self.placement = placement
     }
 
     init(placement: NotchPlacement, showsLiveActivity: Bool) {
@@ -93,7 +90,8 @@ final class NotchPlayerWindowController {
     private var model: NotchPlayerViewModel?
     private let epoch = ContinuousClock.now
     private var hover = NotchHover()
-    private var pointerTask: Task<Void, Never>?
+    private var hoverTask: Task<Void, Never>?
+    private var scheduledDeadline: Duration?
     private var globalPointerMonitor: Any?
     private var localPointerMonitor: Any?
     private var screenTask: Task<Void, Never>?
@@ -152,17 +150,17 @@ final class NotchPlayerWindowController {
             return
         }
         if model.placement != placement {
+            self.scheduleHoverCheck(at: nil)
             self.hover = NotchHover()
-            model.motion = nil
-            model.isExpanded = false
-            model.placement = placement
+            model.relocate(to: placement)
             let frame = NotchGeometry.panelRect(for: placement)
             if panel.frame != frame {
                 panel.setFrame(frame, display: true)
             }
         }
-        model.advance(to: self.epoch.duration(to: .now))
-        model.transition(expanded: model.isExpanded, live: self.configuration.showsLiveActivity)
+        model.transition(expanded: model.isExpanded, live: self.configuration.showsLiveActivity) { [weak self] in
+            self?.updateClickThrough()
+        }
         self.samplePointer()
     }
 
@@ -219,20 +217,6 @@ final class NotchPlayerWindowController {
             MainActor.assumeIsolated { self?.samplePointer() }
             return event
         }
-        self.pointerTask = Task { @MainActor [weak self] in
-            while !Task.isCancelled, let interval = self?.samplingInterval {
-                do {
-                    try await Task.sleep(for: interval)
-                } catch {
-                    return
-                }
-                self?.samplePointer()
-            }
-        }
-    }
-
-    private var samplingInterval: Duration {
-        self.hover.isPending || self.model?.motion != nil ? .milliseconds(16) : .milliseconds(50)
     }
 
     private func samplePointer() {
@@ -240,10 +224,6 @@ final class NotchPlayerWindowController {
         let cursor = NSEvent.mouseLocation
         let now = self.epoch.duration(to: .now)
         let dragging = panel.isSeeking || NSEvent.pressedMouseButtons != 0
-        model.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        if model.motion != nil {
-            model.advance(to: now)
-        }
         self.hover.update(
             cursor: cursor, now: now, collapsed: NotchGeometry.collapsedRect(for: model.placement, live: model.showsLiveActivity),
             expanded: NotchGeometry.expandedRect(for: model.placement), dragging: dragging
@@ -252,21 +232,47 @@ final class NotchPlayerWindowController {
             if self.hover.isExpanded {
                 HapticService.toggle()
             }
-            model.advance(to: now)
-            model.transition(expanded: self.hover.isExpanded, live: model.showsLiveActivity)
+            model.transition(expanded: self.hover.isExpanded, live: model.showsLiveActivity) { [weak self] in
+                self?.updateClickThrough()
+            }
         }
-        if panel.isSeeking || (model.motion != nil && !model.isExpanded) {
+        let deadline = self.hover.deadline
+        self.scheduleHoverCheck(at: dragging && (deadline ?? now) <= now ? nil : deadline)
+        self.updateClickThrough()
+    }
+
+    private func scheduleHoverCheck(at deadline: Duration?) {
+        guard deadline != self.scheduledDeadline else { return }
+        self.hoverTask?.cancel()
+        self.scheduledDeadline = deadline
+        self.hoverTask = deadline.map { deadline in
+            Task { @MainActor [weak self, epoch = self.epoch] in
+                do {
+                    try await Task.sleep(until: epoch.advanced(by: deadline), clock: .continuous)
+                } catch {
+                    return
+                }
+                guard !Task.isCancelled, let self else { return }
+                self.scheduledDeadline = nil
+                self.hoverTask = nil
+                self.samplePointer()
+            }
+        }
+    }
+
+    private func updateClickThrough() {
+        guard let model = self.model, let panel = self.panel, !panel.isSeeking else { return }
+        let hit = model.surface.contains(NSEvent.mouseLocation, transitioningFrom: model.transitionSource)
+        if !hit, model.keepsClosingControls, !panel.ignoresMouseEvents {
             return
         }
-        let shouldIgnore = !model.presentation.surface.contains(cursor)
-        if panel.ignoresMouseEvents != shouldIgnore {
-            panel.ignoresMouseEvents = shouldIgnore
+        if panel.ignoresMouseEvents == hit {
+            panel.ignoresMouseEvents = !hit
         }
     }
 
     private func removePanel() {
-        self.pointerTask?.cancel()
-        self.pointerTask = nil
+        self.scheduleHoverCheck(at: nil)
         if let global = self.globalPointerMonitor {
             NSEvent.removeMonitor(global)
         }

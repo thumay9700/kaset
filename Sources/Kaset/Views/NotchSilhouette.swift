@@ -1,30 +1,20 @@
 import SwiftUI
 
-struct NotchMotion {
-    static let response = 0.38
-    static let damping = 0.8
-    static let duration = Duration.milliseconds(550)
-    static let openDelay = 0.075
-    static let openFade = 0.18
-    static let closeFade = 0.12
-    private static let spring = Spring(response: Self.response, dampingRatio: Self.damping)
+enum NotchAnimation {
+    static let openResponse = 0.30
+    static let openDamping = 0.78
+    static let closeResponse = 0.26
+    static let closeDamping = 0.92
+    static let contentOpenDelay = 0.04
+    static let contentOpenDuration = 0.16
+    static let contentCloseDuration = 0.10
+    static let contentOpenScale = 0.96
+    static let contentOpenBlur = 4.0
+    static let contentCloseScale = 0.97
 
-    let start: Duration
-    let from: NotchSurface
-    let to: NotchSurface
-    let fromOpacity: Double
-    let isOpening: Bool
-
-    func presentation(at now: Duration) -> (surface: NotchSurface, opacity: Double) {
-        let elapsed = now - self.start
-        guard elapsed < Self.duration else { return (self.to, self.isOpening ? 1 : 0) }
-        let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
-        let progress = Self.spring.value(target: 1.0, time: seconds)
-        let fade = self.isOpening ? (seconds - Self.openDelay) / Self.openFade : seconds / Self.closeFade
-        let t = min(1, max(0, fade))
-        let eased = t * t * (3 - 2 * t)
-        let targetOpacity = self.isOpening ? 1.0 : 0.0
-        return (self.from.interpolated(to: self.to, progress: progress), self.fromOpacity + (targetOpacity - self.fromOpacity) * eased)
+    static func silhouette(expanded: Bool) -> Animation {
+        expanded ? .spring(response: self.openResponse, dampingFraction: self.openDamping)
+            : .spring(response: self.closeResponse, dampingFraction: self.closeDamping)
     }
 }
 
@@ -70,12 +60,6 @@ struct NotchSurface: Equatable {
         self.bottomRadius = expanded ? 24 : 9
     }
 
-    private init(rect: CGRect, topRadius: CGFloat, bottomRadius: CGFloat) {
-        self.rect = rect
-        self.topRadius = topRadius
-        self.bottomRadius = bottomRadius
-    }
-
     var shape: NotchSilhouette {
         NotchSilhouette(topRadius: self.topRadius, bottomRadius: self.bottomRadius)
     }
@@ -87,14 +71,7 @@ struct NotchSurface: Equatable {
         return self.shape.path(in: CGRect(origin: .zero, size: self.rect.size)).contains(point)
     }
 
-    func interpolated(to target: Self, progress: CGFloat) -> Self {
-        let width = self.rect.width + (target.rect.width - self.rect.width) * progress
-        let height = self.rect.height + (target.rect.height - self.rect.height) * progress
-        let center = self.rect.midX + (target.rect.midX - self.rect.midX) * progress
-        return Self(
-            rect: CGRect(x: center - width / 2, y: self.rect.maxY - height, width: width, height: height),
-            topRadius: self.topRadius + (target.topRadius - self.topRadius) * progress,
-            bottomRadius: self.bottomRadius + (target.bottomRadius - self.bottomRadius) * progress
-        )
+    func contains(_ cursor: CGPoint, transitioningFrom source: Self?) -> Bool {
+        self.contains(cursor) || source?.contains(cursor) == true
     }
 }

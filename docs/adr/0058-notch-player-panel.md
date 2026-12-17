@@ -19,9 +19,10 @@ each side while enabled and playing.
 Place the panel at `.statusBar`, one level above `.mainMenuWindow` on macOS,
 so the top can visually merge with the notch or cover the center of the menu
 bar. Popup menus remain above it. Use a fixed transparent panel with room for the expanded shape and shadow.
-Animate one silhouette, not the AppKit window frame. Use both local and
-global mouse-only monitors plus a cursor sample to handle stationary
-pointers and missed events. The live silhouette determines click-through.
+Animate one silhouette with SwiftUI springs rather than resizing the AppKit
+window. Use local and global mouse-only monitors with one-shot hover
+checks; there is no polling or per-frame cursor sampling. Hit testing uses
+both endpoint silhouettes until SwiftUI reports that the spring has settled.
 
 ## Consequences
 

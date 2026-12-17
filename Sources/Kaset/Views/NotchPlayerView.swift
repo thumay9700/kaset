@@ -1,49 +1,79 @@
 import SwiftUI
 
+private struct NotchContentAppearance: ViewModifier {
+    let opacity: Double
+    let scale: CGFloat
+    let blur: CGFloat
+
+    func body(content: Content) -> some View {
+        content.scaleEffect(self.scale, anchor: .top)
+            .blur(radius: self.blur)
+            .opacity(self.opacity)
+    }
+}
+
 struct NotchPlayerView: View {
     let model: NotchPlayerViewModel
     let player: PlayerService
     let auth: AuthService
     let onSeekEditingChanged: ((Bool) -> Void)?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        let presentation = self.model.presentation
+        let surface = self.model.surface
         let frame = NotchGeometry.panelRect(for: self.model.placement)
-        let surface = presentation.surface
-        ZStack(alignment: .top) {
-            surface.shape.fill(.black)
-                .shadow(color: .black.opacity(0.35), radius: 5, y: 3)
-                .frame(width: surface.rect.width, height: surface.rect.height)
-                .offset(x: surface.rect.midX - frame.midX)
-                .accessibilityHidden(true)
-            self.contents(surface: surface, opacity: presentation.opacity)
-                .offset(x: surface.rect.midX - frame.midX)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .environment(\.colorScheme, .dark)
+        self.contents
+            .frame(width: surface.rect.width, height: surface.rect.height, alignment: .top)
+            .clipShape(surface.shape)
+            .background {
+                surface.shape.fill(.black)
+                    .shadow(color: .black.opacity(0.35), radius: 5, y: 3)
+                    .accessibilityHidden(true)
+            }
+            .offset(x: surface.rect.midX - frame.midX)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .environment(\.colorScheme, .dark)
     }
 
-    private func contents(surface: NotchSurface, opacity: Double) -> some View {
+    private var contents: some View {
         let placement = self.model.placement
-        let expanded = NotchGeometry.expandedRect(for: placement)
+        let isExpanded = self.model.isExpanded
         return ZStack(alignment: .top) {
             self.collapsed(height: placement.notchRect.height)
-                .opacity(1 - opacity)
+                .opacity(isExpanded ? 0 : 1)
+                .animation(self.contentAnimation, value: isExpanded)
                 .allowsHitTesting(false)
-                .accessibilityHidden(self.model.isExpanded)
-            if self.model.keepsControlsMounted {
-                self.expanded
-                    .frame(width: max(0, expanded.width - 32), height: max(0, expanded.height - placement.notchRect.height))
-                    .scaleEffect(0.97 + 0.03 * opacity, anchor: .top)
-                    .blur(radius: (1 - opacity) * 2)
-                    .opacity(opacity)
-                    .offset(y: placement.notchRect.height)
-                    .allowsHitTesting(self.model.isExpanded && opacity > 0.9)
-                    .accessibilityHidden(!self.model.isExpanded)
+                .accessibilityHidden(isExpanded)
+            if isExpanded || self.model.keepsClosingControls {
+                self.animatedControls(for: placement)
             }
         }
-        .frame(width: surface.rect.width, height: surface.rect.height, alignment: .top)
-        .clipShape(surface.shape)
+    }
+
+    private var contentAnimation: Animation? {
+        guard !self.reduceMotion else { return nil }
+        if self.model.isExpanded {
+            return .easeOut(duration: NotchAnimation.contentOpenDuration).delay(NotchAnimation.contentOpenDelay)
+        }
+        return .easeIn(duration: NotchAnimation.contentCloseDuration)
+    }
+
+    private func animatedControls(for placement: NotchPlacement) -> some View {
+        let isExpanded = self.model.isExpanded
+        let frame = NotchGeometry.expandedRect(for: placement)
+        let insertion = AnyTransition.modifier(
+            active: NotchContentAppearance(opacity: 0, scale: NotchAnimation.contentOpenScale, blur: NotchAnimation.contentOpenBlur),
+            identity: NotchContentAppearance(opacity: 1, scale: 1, blur: 0)
+        )
+        return self.expanded
+            .frame(width: max(0, frame.width - 32), height: max(0, frame.height - placement.notchRect.height))
+            .modifier(NotchContentAppearance(opacity: isExpanded ? 1 : 0, scale: isExpanded ? 1 : NotchAnimation.contentCloseScale, blur: 0))
+            .animation(self.contentAnimation, value: isExpanded)
+            .offset(y: placement.notchRect.height)
+            .allowsHitTesting(isExpanded)
+            .accessibilityHidden(!isExpanded)
+            .transition(.asymmetric(insertion: self.reduceMotion ? .identity : insertion.animation(self.contentAnimation), removal: .identity))
     }
 
     private func collapsed(height: CGFloat) -> some View {
