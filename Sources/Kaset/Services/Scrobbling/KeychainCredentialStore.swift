@@ -17,9 +17,11 @@ final class KeychainCredentialStore {
     }
 
     #if DEBUG
-        private var values: [Key: String] = [:]
+        private var values: [Key: String]
 
-        init(servicePrefix _: String = "com.sertacozercan.Kaset") {}
+        init(servicePrefix _: String = "com.sertacozercan.Kaset") {
+            self.values = [:]
+        }
 
         func value(for key: Key) -> String? {
             self.values[key]
