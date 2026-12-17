@@ -63,7 +63,7 @@ struct SeekSlider: View {
 
     private func editingChanged(_ editing: Bool) {
         self.onEditingChanged?(editing)
-        guard !editing, let target = self.scrub.commit(duration: self.playerService.duration) else { return }
+        guard !editing, case .scrubbing = self.scrub, let target = self.scrub.commit(duration: self.playerService.duration) else { return }
         Task { await self.playerService.seek(to: target) }
     }
 }

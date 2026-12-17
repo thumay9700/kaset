@@ -52,6 +52,7 @@ final class NotchPlayerWindowController {
     private var panel: NotchPanel?
     private var model: NotchPlayerViewModel?
     private var collapseTask: Task<Void, Never>?
+    private var mouseUpMonitor: Any?
     private var screenTask: Task<Void, Never>?
     private var spaceTask: Task<Void, Never>?
 
@@ -107,8 +108,7 @@ final class NotchPlayerWindowController {
             return
         }
         if model.placement != placement {
-            self.collapseTask?.cancel()
-            self.collapseTask = nil
+            self.stopTrackingCollapse()
             model.isExpanded = false
             model.placement = placement
         }
@@ -161,33 +161,60 @@ final class NotchPlayerWindowController {
         self.collapseTask = nil
         guard let panel = self.panel, let model = self.model else { return }
         if hovering, !model.isExpanded {
-            guard panel.frame.contains(NSEvent.mouseLocation) else { return }
             HapticService.toggle()
             model.isExpanded = true
+            self.monitorMouseUp()
             self.resize(panel, using: model)
         } else if !hovering, model.isExpanded {
             self.scheduleCollapse()
         }
     }
 
+    private func monitorMouseUp() {
+        self.mouseUpMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseUp, .rightMouseUp, .otherMouseUp]) { [weak self] event in
+            Task { @MainActor [weak self] in self?.checkAfterMouseUp() }
+            return event
+        }
+    }
+
+    private func checkAfterMouseUp() {
+        guard self.model?.isExpanded == true, let panel = self.panel, !panel.frame.contains(NSEvent.mouseLocation) else { return }
+        self.scheduleCollapse()
+    }
+
     private func scheduleCollapse() {
-        self.collapseTask = Task { [weak self] in
+        self.collapseTask?.cancel()
+        self.collapseTask = Task { @MainActor [weak self] in
             repeat {
                 do {
                     try await Task.sleep(for: .milliseconds(250))
                 } catch {
                     return
                 }
-            } while NSEvent.pressedMouseButtons & 1 != 0
+            } while self?.isHandlingDrag == true
             self?.collapseIfOutside()
         }
+    }
+
+    private var isHandlingDrag: Bool {
+        self.panel?.isSeeking == true || NSEvent.pressedMouseButtons != 0
     }
 
     private func collapseIfOutside() {
         self.collapseTask = nil
         guard let panel = self.panel, let model = self.model, !panel.frame.contains(NSEvent.mouseLocation) else { return }
+        self.stopTrackingCollapse()
         model.isExpanded = false
         self.resize(panel, using: model)
+    }
+
+    private func stopTrackingCollapse() {
+        self.collapseTask?.cancel()
+        self.collapseTask = nil
+        if let mouseUpMonitor = self.mouseUpMonitor {
+            NSEvent.removeMonitor(mouseUpMonitor)
+            self.mouseUpMonitor = nil
+        }
     }
 
     private func resize(_ panel: NotchPanel, using model: NotchPlayerViewModel) {
@@ -197,14 +224,12 @@ final class NotchPlayerWindowController {
         guard panel.frame != frame else { return }
         panel.setFrame(frame, display: true)
         if model.isExpanded, !frame.contains(NSEvent.mouseLocation) {
-            self.collapseTask?.cancel()
             self.scheduleCollapse()
         }
     }
 
     private func removePanel() {
-        self.collapseTask?.cancel()
-        self.collapseTask = nil
+        self.stopTrackingCollapse()
         let panel = self.panel
         self.panel = nil
         self.model = nil
