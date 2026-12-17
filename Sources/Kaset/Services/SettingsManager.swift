@@ -14,6 +14,7 @@ final class SettingsManager {
         case smartShuffleEnabled, smartShuffleSuggestEveryN, smartShuffleBurst, smartShuffleSuggestionsAhead
         case ambientBackdropEnabled, ambientBackdropStyle, popOutVideoOnNavigateAway, autoAdvanceShorts
         case showYouTubeControlsOnVideo, swipeToGoBackEnabled, hiddenPlayerBarControls, hiddenYouTubePlayerBarControls
+        case notchPlayerEnabled, notchPlayerOnNonNotchScreens, notchPlayerLiveActivityEnabled
         case useLegacyMacOS15UI
 
         var name: String {
@@ -147,6 +148,18 @@ final class SettingsManager {
         didSet { self.save(self.keepYouTubeVideoOnTop, .keepYouTubeVideoOnTop) }
     }
 
+    var notchPlayerEnabled: Bool {
+        didSet { self.save(self.notchPlayerEnabled, .notchPlayerEnabled) }
+    }
+
+    var notchPlayerOnNonNotchScreens: Bool {
+        didSet { self.save(self.notchPlayerOnNonNotchScreens, .notchPlayerOnNonNotchScreens) }
+    }
+
+    var notchPlayerLiveActivityEnabled: Bool {
+        didSet { self.save(self.notchPlayerLiveActivityEnabled, .notchPlayerLiveActivityEnabled) }
+    }
+
     var smartShuffleEnabled: Bool {
         didSet { self.save(self.smartShuffleEnabled, .smartShuffleEnabled) }
     }
@@ -177,11 +190,7 @@ final class SettingsManager {
 
     init(defaults: UserDefaults = .standard, applyLocalization: ((String?) -> Void)? = nil) {
         self.defaults = defaults
-        self.applyLocalization = applyLocalization ?? {
-            if defaults === UserDefaults.standard {
-                AppLocalization.setLanguage($0)
-            }
-        }
+        self.applyLocalization = applyLocalization ?? Self.localizationHandler(for: defaults)
         let load = Loader(defaults: defaults)
         self.appearance = load.raw(.appearance, .system)
         let experience = load.raw(.appExperience, AppExperience.both)
@@ -201,6 +210,9 @@ final class SettingsManager {
         self.romanizationEnabled = load.value(.romanizationEnabled, true)
         self.keepMiniPlayerOnTop = load.value(.keepMiniPlayerOnTop, false)
         self.keepYouTubeVideoOnTop = load.value(.keepYouTubeVideoOnTop, false)
+        self.notchPlayerEnabled = load.value(.notchPlayerEnabled, false)
+        self.notchPlayerOnNonNotchScreens = load.value(.notchPlayerOnNonNotchScreens, true)
+        self.notchPlayerLiveActivityEnabled = load.value(.notchPlayerLiveActivityEnabled, true)
         self.smartShuffleEnabled = load.value(.smartShuffleEnabled, true)
         self.smartShuffleSuggestEveryN = load.clamped(.smartShuffleSuggestEveryN, 3, Self.smartShuffleSuggestEveryNRange)
         self.smartShuffleBurst = load.clamped(.smartShuffleBurst, 1, Self.smartShuffleBurstRange)
@@ -215,6 +227,14 @@ final class SettingsManager {
         self.enabledServices = load.enabledServices()
         self.useLegacyMacOS15UI = load.debugFlag(.useLegacyMacOS15UI)
         self.applyLocalization(self.contentLanguage.languageCode)
+    }
+
+    private static func localizationHandler(for defaults: UserDefaults) -> (String?) -> Void {
+        { language in
+            if defaults === UserDefaults.standard {
+                AppLocalization.setLanguage(language)
+            }
+        }
     }
 
     var lastFMEnabled: Bool {

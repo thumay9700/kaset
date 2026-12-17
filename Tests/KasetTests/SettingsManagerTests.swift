@@ -66,6 +66,9 @@ struct SettingsManagerTests {
         #expect(manager.swipeToGoBackEnabled)
         #expect(!manager.showYouTubeControlsOnVideo)
         #expect(!manager.keepYouTubeVideoOnTop)
+        #expect(!manager.notchPlayerEnabled)
+        #expect(manager.notchPlayerOnNonNotchScreens)
+        #expect(manager.notchPlayerLiveActivityEnabled)
         #expect(manager.mediaControlStyle == .nextPreviousTrack)
         #expect(manager.hiddenPlayerBarControls.isEmpty)
         #expect(manager.hiddenYouTubePlayerBarControls.isEmpty)
@@ -77,6 +80,7 @@ struct SettingsManagerTests {
         arguments: [
             SettingsManager.Key.popOutVideoOnNavigateAway, .autoAdvanceShorts, .swipeToGoBackEnabled,
             .showYouTubeControlsOnVideo, .keepYouTubeVideoOnTop,
+            .notchPlayerEnabled, .notchPlayerOnNonNotchScreens, .notchPlayerLiveActivityEnabled,
         ]
     )
     func booleanPersistence(key: SettingsManager.Key) throws {
@@ -85,6 +89,9 @@ struct SettingsManagerTests {
         case .autoAdvanceShorts: \.autoAdvanceShorts
         case .swipeToGoBackEnabled: \.swipeToGoBackEnabled
         case .showYouTubeControlsOnVideo: \.showYouTubeControlsOnVideo
+        case .notchPlayerEnabled: \.notchPlayerEnabled
+        case .notchPlayerOnNonNotchScreens: \.notchPlayerOnNonNotchScreens
+        case .notchPlayerLiveActivityEnabled: \.notchPlayerLiveActivityEnabled
         default: \.keepYouTubeVideoOnTop
         }
         let isolated = try IsolatedSettings()
