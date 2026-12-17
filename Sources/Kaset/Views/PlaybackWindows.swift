@@ -65,7 +65,9 @@ struct PlaybackWindows: ViewModifier {
     }
 
     private var notchConfiguration: NotchPlayerWindowController.Configuration {
-        let enabled = self.settings.notchPlayerEnabled && self.settings.appExperience.includesMusic
+        let musicFullScreen = self.settings.appSource == .music && self.player.showFullScreenPlayer
+        let blocksNotch = musicFullScreen || self.player.showVideo || self.youtube.isWindowFullscreen
+        let enabled = self.settings.notchPlayerEnabled && self.settings.appExperience.includesMusic && !blocksNotch
         let showsActivity = enabled && self.settings.notchPlayerLiveActivityEnabled
             && self.player.isPlaying && self.player.currentTrack != nil && !self.player.isShowingAd
         return .init(
