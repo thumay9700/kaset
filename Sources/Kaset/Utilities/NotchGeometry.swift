@@ -8,7 +8,6 @@ struct NotchPlacement: Equatable, Sendable {
 
 enum NotchGeometry {
     static let syntheticNotchSize = CGSize(width: 200, height: 32)
-    static let collapsedWingWidth: CGFloat = 34
     static let expandedSize = CGSize(width: 396, height: 158)
 
     static func placement(for screen: NSScreen, allowSynthetic: Bool) -> NotchPlacement? {
@@ -41,9 +40,10 @@ enum NotchGeometry {
                 return NotchPlacement(notchRect: notch, isPhysicalNotch: true, screenFrame: screenFrame)
             }
         }
-        let top = screenFrame.maxY - max(0, menuBarHeight)
-        guard allowSynthetic, top > screenFrame.minY else { return nil }
-        let notch = Self.frame(size: Self.syntheticNotchSize, centerX: screenFrame.midX, top: top, in: screenFrame)
+        guard allowSynthetic else { return nil }
+        let height = min(Self.syntheticNotchSize.height, menuBarHeight > 0 ? menuBarHeight : Self.syntheticNotchSize.height)
+        let size = CGSize(width: Self.syntheticNotchSize.width, height: height)
+        let notch = Self.frame(size: size, centerX: screenFrame.midX, top: screenFrame.maxY, in: screenFrame)
         return NotchPlacement(notchRect: notch, isPhysicalNotch: false, screenFrame: screenFrame)
     }
 
@@ -53,19 +53,13 @@ enum NotchGeometry {
             ?? placements.first
     }
 
-    static func collapsedRect(for placement: NotchPlacement, showsLiveActivity: Bool) -> CGRect {
-        let addedWidth = showsLiveActivity ? 2 * Self.collapsedWingWidth : 0
-        let height = placement.isPhysicalNotch ? (showsLiveActivity ? 22.0 : 7.0) : placement.notchRect.height
-        return Self.panelFrame(size: CGSize(width: placement.notchRect.width + addedWidth, height: height), for: placement)
+    static func collapsedRect(for placement: NotchPlacement) -> CGRect {
+        placement.notchRect
     }
 
     static func expandedRect(for placement: NotchPlacement) -> CGRect {
-        self.panelFrame(size: self.expandedSize, for: placement)
-    }
-
-    private static func panelFrame(size: CGSize, for placement: NotchPlacement) -> CGRect {
-        let top = placement.isPhysicalNotch ? placement.notchRect.minY : placement.notchRect.maxY
-        return Self.frame(size: size, centerX: placement.notchRect.midX, top: top, in: placement.screenFrame)
+        let size = CGSize(width: Self.expandedSize.width, height: Self.expandedSize.height + placement.notchRect.height)
+        return Self.frame(size: size, centerX: placement.notchRect.midX, top: placement.notchRect.maxY, in: placement.screenFrame)
     }
 
     private static func frame(size: CGSize, centerX: CGFloat, top: CGFloat, in screen: CGRect) -> CGRect {

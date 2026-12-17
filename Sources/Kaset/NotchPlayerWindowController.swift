@@ -107,7 +107,7 @@ final class NotchPlayerWindowController {
 
     private func show(at placement: NotchPlacement, player: PlayerService, auth: AuthService) {
         let model = NotchPlayerViewModel(placement: placement, showsLiveActivity: self.configuration.showsLiveActivity)
-        let frame = NotchGeometry.collapsedRect(for: placement, showsLiveActivity: model.showsLiveActivity)
+        let frame = NotchGeometry.collapsedRect(for: placement)
         let panel = NotchPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
@@ -115,7 +115,8 @@ final class NotchPlayerWindowController {
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.isReleasedWhenClosed = false
-        panel.level = .floating
+        panel.isMovable = false
+        panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .ignoresCycle, .stationary]
         panel.identifier = NSUserInterfaceItemIdentifier(AccessibilityID.NotchPlayer.container)
         let hostingView = Self.makeHostingView(model: model, player: player, auth: auth)
@@ -176,7 +177,7 @@ final class NotchPlayerWindowController {
     private func resize(_ panel: NotchPanel, using model: NotchPlayerViewModel) {
         let frame = model.isExpanded
             ? NotchGeometry.expandedRect(for: model.placement)
-            : NotchGeometry.collapsedRect(for: model.placement, showsLiveActivity: model.showsLiveActivity)
+            : NotchGeometry.collapsedRect(for: model.placement)
         guard panel.frame != frame else { return }
         panel.setFrame(frame, display: true)
         if model.isExpanded, !frame.contains(NSEvent.mouseLocation) {

@@ -10,8 +10,11 @@ struct NotchPlayerView: View {
     var body: some View {
         Group {
             if self.model.isExpanded {
-                self.expanded
-                    .transition(.scale(scale: 0.72, anchor: .top).combined(with: .opacity))
+                VStack(spacing: 0) {
+                    Color.black.frame(width: self.model.placement.notchRect.width, height: self.model.placement.notchRect.height)
+                    self.expanded
+                }
+                .transition(.scale(scale: 0.72, anchor: .top).combined(with: .opacity))
             } else {
                 self.collapsed
                     .transition(.identity)
@@ -25,18 +28,18 @@ struct NotchPlayerView: View {
     private var collapsed: some View {
         let placement = self.model.placement
         let live = self.model.showsLiveActivity
-        let size = NotchGeometry.collapsedRect(for: placement, showsLiveActivity: live).size
+        let size = NotchGeometry.collapsedRect(for: placement).size
         return UnevenRoundedRectangle(
-            topLeadingRadius: placement.isPhysicalNotch ? 0 : size.height / 2,
+            topLeadingRadius: 0,
             bottomLeadingRadius: size.height / 2,
             bottomTrailingRadius: size.height / 2,
-            topTrailingRadius: placement.isPhysicalNotch ? 0 : size.height / 2
+            topTrailingRadius: 0
         )
         .fill(.black)
         .overlay {
             if live, let track = self.player.currentTrack {
                 HStack {
-                    SongThumbnailView(song: track, size: 18, cornerRadius: 4)
+                    SongThumbnailView(song: track, size: min(18, size.height - 2), cornerRadius: 4)
                     Spacer(minLength: 0)
                     NotchWaveformView()
                 }

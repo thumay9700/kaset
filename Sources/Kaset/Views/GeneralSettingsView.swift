@@ -88,9 +88,7 @@ struct GeneralSettingsView: View {
     private var notchPlayerSection: some View {
         Section(String(localized: "Notch Player")) {
             Toggle(String(localized: "Enable Notch Player"), isOn: self.$settings.notchPlayerEnabled)
-                .help(String(localized: "Show playback controls when you hover below the notch."))
             Toggle(String(localized: "Show on Displays Without a Notch"), isOn: self.$settings.notchPlayerOnNonNotchScreens)
-                .help(String(localized: "Show a pill below the menu bar if no display has a notch."))
                 .disabled(!self.settings.notchPlayerEnabled)
             Toggle(String(localized: "Show Live Activity in Notch"), isOn: self.$settings.notchPlayerLiveActivityEnabled)
                 .help(String(localized: "Show artwork and animated bars while music is playing."))

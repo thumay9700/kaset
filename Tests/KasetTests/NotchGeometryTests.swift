@@ -16,7 +16,7 @@ struct NotchGeometryTests {
         #expect(self.syntheticPlacement(allowed: false) == nil)
         let placement = try #require(self.syntheticPlacement())
         #expect(!placement.isPhysicalNotch)
-        #expect(placement.notchRect == CGRect(x: 860, y: 1024, width: 200, height: 32))
+        #expect(placement.notchRect == CGRect(x: 860, y: 1056, width: 200, height: 24))
     }
 
     @Test func missingAuxiliaryAreasNeverCountAsPhysicalNotch() {
@@ -39,19 +39,21 @@ struct NotchGeometryTests {
         #expect(NotchGeometry.targetPlacement(placements: [secondary, main], mainScreenFrame: nil) == secondary)
     }
 
-    @Test func physicalLiveActivityAndExpandedControlsStayBelowNotch() throws {
+    @Test func physicalFrameEqualsTheNotch() throws {
         let placement = try #require(self.physicalPlacement())
-        let live = NotchGeometry.collapsedRect(for: placement, showsLiveActivity: true)
         let expanded = NotchGeometry.expandedRect(for: placement)
-        let idle = NotchGeometry.collapsedRect(for: placement, showsLiveActivity: false)
-        #expect(idle.maxY == placement.notchRect.minY)
-        #expect(idle.width == placement.notchRect.width)
-        #expect(idle.midX == placement.notchRect.midX)
-        #expect(live.maxY == placement.notchRect.minY)
-        #expect(live.midX == placement.notchRect.midX)
-        #expect(live.width == placement.notchRect.width + 2 * NotchGeometry.collapsedWingWidth)
-        #expect(expanded.maxY == placement.notchRect.minY)
+        #expect(NotchGeometry.collapsedRect(for: placement) == placement.notchRect)
+        #expect(expanded.maxY == placement.notchRect.maxY)
         #expect(self.laptop.contains(expanded))
+    }
+
+    @Test func syntheticPanelExpandsDownFromTopEdge() throws {
+        let placement = try #require(self.syntheticPlacement())
+        #expect(NotchGeometry.collapsedRect(for: placement) == placement.notchRect)
+        let expanded = NotchGeometry.expandedRect(for: placement)
+        #expect(expanded.maxY == self.external.maxY)
+        #expect(expanded.midX == self.external.midX)
+        #expect(expanded.width > placement.notchRect.width)
     }
 
     @Test func expandedFrameClampsToScreenBounds() {
