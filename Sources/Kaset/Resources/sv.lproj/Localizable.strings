@@ -736,3 +736,10 @@
 "Installed" = "Installerad";
 "Auto-Advance Shorts" = "Gå vidare till nästa Short automatiskt";
 "Move to the next Short when the current one ends." = "Gå till nästa Short när den aktuella tar slut.";
+"Notch Player" = "Spelare vid skärmutskärningen";
+"Enable Notch Player" = "Aktivera spelaren vid skärmutskärningen";
+"Show on Displays Without a Notch" = "Visa på skärmar utan utskärning";
+"Show Live Activity in Notch" = "Visa liveaktivitet vid utskärningen";
+"Show playback controls when you hover below the notch." = "Visa uppspelningsreglagen när pekaren förs under utskärningen.";
+"Show a pill below the menu bar if no display has a notch." = "Visa en kapsel under menyraden om ingen skärm har en utskärning.";
+"Show artwork and animated bars while music is playing." = "Visa omslag och animerade staplar när musik spelas.";

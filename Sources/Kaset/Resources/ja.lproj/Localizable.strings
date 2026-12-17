@@ -734,3 +734,10 @@
 "Installed" = "インストール済み";
 "Auto-Advance Shorts" = "ショートを自動で次へ";
 "Move to the next Short when the current one ends." = "再生中のショートが終わったら次のショートに移動します。";
+"Notch Player" = "ノッチプレーヤー";
+"Enable Notch Player" = "ノッチプレーヤーを有効にする";
+"Show on Displays Without a Notch" = "ノッチのないディスプレイにも表示";
+"Show Live Activity in Notch" = "ノッチにライブアクティビティを表示";
+"Show playback controls when you hover below the notch." = "ポインタをノッチの下に置くと、再生コントロールを表示します。";
+"Show a pill below the menu bar if no display has a notch." = "ノッチのあるディスプレイがない場合は、メニューバーの下にカプセルを表示します。";
+"Show artwork and animated bars while music is playing." = "音楽の再生中にアートワークと動くバーを表示します。";

@@ -735,3 +735,10 @@
 "Installed" = "已安装";
 "Auto-Advance Shorts" = "自动播放下一个 Shorts";
 "Move to the next Short when the current one ends." = "当前 Shorts 播放结束后转到下一个。";
+"Notch Player" = "刘海播放器";
+"Enable Notch Player" = "启用刘海播放器";
+"Show on Displays Without a Notch" = "在无刘海的显示器上显示";
+"Show Live Activity in Notch" = "在刘海处显示实时活动";
+"Show playback controls when you hover below the notch." = "将指针悬停在刘海下方时显示播放控件。";
+"Show a pill below the menu bar if no display has a notch." = "如果没有带刘海的显示器，则在菜单栏下方显示胶囊形面板。";
+"Show artwork and animated bars while music is playing." = "播放音乐时显示封面和动态音条。";

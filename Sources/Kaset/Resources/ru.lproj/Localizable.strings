@@ -736,3 +736,10 @@
 "Installed" = "Установлено";
 "Auto-Advance Shorts" = "Автоматически переключать Shorts";
 "Move to the next Short when the current one ends." = "Переходить к следующему Short, когда текущий закончится.";
+"Notch Player" = "Плеер у выреза";
+"Enable Notch Player" = "Включить плеер у выреза";
+"Show on Displays Without a Notch" = "Показывать на дисплеях без выреза";
+"Show Live Activity in Notch" = "Показывать активность у выреза";
+"Show playback controls when you hover below the notch." = "Показывать элементы управления воспроизведением при наведении указателя под вырез.";
+"Show a pill below the menu bar if no display has a notch." = "Показывать округлую панель под строкой меню, если ни на одном дисплее нет выреза.";
+"Show artwork and animated bars while music is playing." = "Показывать обложку и анимированные полоски во время воспроизведения музыки.";

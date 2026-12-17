@@ -736,3 +736,10 @@
 "Installed" = "설치됨";
 "Auto-Advance Shorts" = "Shorts 자동 넘기기";
 "Move to the next Short when the current one ends." = "현재 Shorts가 끝나면 다음 Shorts로 이동합니다.";
+"Notch Player" = "노치 플레이어";
+"Enable Notch Player" = "노치 플레이어 활성화";
+"Show on Displays Without a Notch" = "노치가 없는 디스플레이에 표시";
+"Show Live Activity in Notch" = "노치에 실시간 현황 표시";
+"Show playback controls when you hover below the notch." = "포인터를 노치 아래에 놓으면 재생 제어기를 표시합니다.";
+"Show a pill below the menu bar if no display has a notch." = "노치가 있는 디스플레이가 없으면 메뉴 막대 아래에 둥근 패널을 표시합니다.";
+"Show artwork and animated bars while music is playing." = "음악 재생 중에 앨범 아트와 움직이는 막대를 표시합니다.";

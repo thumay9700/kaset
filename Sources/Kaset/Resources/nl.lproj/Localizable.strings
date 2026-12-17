@@ -736,3 +736,10 @@
 "Installed" = "Geïnstalleerd";
 "Auto-Advance Shorts" = "Shorts automatisch doorspelen";
 "Move to the next Short when the current one ends." = "Ga naar de volgende Short wanneer de huidige afloopt.";
+"Notch Player" = "Notch-speler";
+"Enable Notch Player" = "Notch-speler inschakelen";
+"Show on Displays Without a Notch" = "Tonen op schermen zonder notch";
+"Show Live Activity in Notch" = "Liveactiviteit bij de notch tonen";
+"Show playback controls when you hover below the notch." = "Toon de afspeelknoppen wanneer de aanwijzer zich onder de notch bevindt.";
+"Show a pill below the menu bar if no display has a notch." = "Toon een afgerond paneel onder de menubalk als geen enkel scherm een notch heeft.";
+"Show artwork and animated bars while music is playing." = "Toon de albumhoes en bewegende balkjes tijdens het afspelen van muziek.";

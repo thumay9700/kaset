@@ -736,3 +736,10 @@
 "Installed" = "Yüklü";
 "Auto-Advance Shorts" = "Shorts'ları Otomatik İlerlet";
 "Move to the next Short when the current one ends." = "Geçerli Short bittiğinde sonrakine geç.";
+"Notch Player" = "Çentik Oynatıcısı";
+"Enable Notch Player" = "Çentik Oynatıcısını Etkinleştir";
+"Show on Displays Without a Notch" = "Çentiksiz Ekranlarda Göster";
+"Show Live Activity in Notch" = "Çentikte Canlı Etkinliği Göster";
+"Show playback controls when you hover below the notch." = "İşaretçiyi çentiğin altında tuttuğunuzda oynatma denetimlerini gösterir.";
+"Show a pill below the menu bar if no display has a notch." = "Hiçbir ekranda çentik yoksa menü çubuğunun altında bir kapsül gösterir.";
+"Show artwork and animated bars while music is playing." = "Müzik çalarken albüm kapağını ve hareketli çubukları gösterir.";

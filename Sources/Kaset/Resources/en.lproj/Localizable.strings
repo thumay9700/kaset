@@ -116,3 +116,10 @@
 "This playlist cannot be edited." = "This playlist cannot be edited.";
 "Selected tracks cannot be removed from this playlist." = "Selected tracks cannot be removed from this playlist.";
 "Could not remove all suggested tracks from the playlist." = "Could not remove all suggested tracks from the playlist.";
+"Notch Player" = "Notch Player";
+"Enable Notch Player" = "Enable Notch Player";
+"Show on Displays Without a Notch" = "Show on Displays Without a Notch";
+"Show Live Activity in Notch" = "Show Live Activity in Notch";
+"Show playback controls when you hover below the notch." = "Show playback controls when you hover below the notch.";
+"Show a pill below the menu bar if no display has a notch." = "Show a pill below the menu bar if no display has a notch.";
+"Show artwork and animated bars while music is playing." = "Show artwork and animated bars while music is playing.";

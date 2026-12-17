@@ -736,3 +736,10 @@
 "Installed" = "Installata";
 "Auto-Advance Shorts" = "Avanzamento automatico degli Shorts";
 "Move to the next Short when the current one ends." = "Passa allo Short successivo quando quello attuale finisce.";
+"Notch Player" = "Player nel notch";
+"Enable Notch Player" = "Attiva il player nel notch";
+"Show on Displays Without a Notch" = "Mostra sugli schermi senza notch";
+"Show Live Activity in Notch" = "Mostra l’attività in tempo reale nel notch";
+"Show playback controls when you hover below the notch." = "Mostra i controlli di riproduzione quando il puntatore passa sotto il notch.";
+"Show a pill below the menu bar if no display has a notch." = "Mostra un riquadro arrotondato sotto la barra dei menu se nessuno schermo ha il notch.";
+"Show artwork and animated bars while music is playing." = "Mostra la copertina e le barre animate durante la riproduzione della musica.";
