@@ -12,7 +12,9 @@ struct NotchRatingButton: View {
         let help = self.isGuest ? String(localized: "Sign in to rate songs") : self.control.label
         Button {
             self.control.action()
-            if !self.reduceMotion { self.tap += 1 }
+            if !self.reduceMotion {
+                self.tap += 1
+            }
         } label: {
             Image(systemName: self.control.symbol)
                 .font(.system(size: 13, weight: .semibold))

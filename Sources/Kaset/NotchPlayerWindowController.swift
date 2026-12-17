@@ -226,11 +226,11 @@ final class NotchPlayerWindowController {
         let content = NotchPlayerView(
             model: model, player: player, auth: auth, onSeekEditingChanged: onSeekEditingChanged, onSongWidthChanged: onSongWidthChanged
         )
-            .environment(player)
-            .environment(WebKitManager.shared)
-            .environment(auth)
-            .environment(FavoritesManager.shared)
-            .environment(SongLikeStatusManager.shared)
+        .environment(player)
+        .environment(WebKitManager.shared)
+        .environment(auth)
+        .environment(FavoritesManager.shared)
+        .environment(SongLikeStatusManager.shared)
         let hostingView = NotchHostingView(rootView: AnyView(content))
         hostingView.sizingOptions = []
         hostingView.safeAreaRegions = []
