@@ -86,8 +86,9 @@ final class NotchPlayerWindowController {
 
     private func observe(_ center: NotificationCenter, name: Notification.Name) -> Task<Void, Never> {
         let notifications = center.notifications(named: name).map { _ in () }
-        return Task { [weak self] in
+        return Task { @MainActor [weak self] in
             for await _ in notifications {
+                guard !Task.isCancelled else { return }
                 self?.updateGeometry()
             }
         }
