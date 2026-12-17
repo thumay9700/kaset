@@ -21,6 +21,7 @@ struct PlaybackWindows: ViewModifier {
     func body(content: Content) -> some View {
         content
             .task { NowPlayingManager.shared.configureYouTubeRouting(youtubePlayerService: self.youtube, arbiter: self.services.arbiter) }
+            .onChange(of: self.notchConfiguration, initial: true) { self.syncNotch($1) }
             .onChange(of: self.player.isPlaying) { _, isPlaying in
                 guard isPlaying else { return }
                 EqualizerService.shared.retryStartIfEnabled()
@@ -57,6 +58,21 @@ struct PlaybackWindows: ViewModifier {
             .onChange(of: self.player.miniPlayerPanel) { MiniPlayerWindowController.shared.syncWindowState() }
             .onChange(of: self.settings.keepMiniPlayerOnTop) { MiniPlayerWindowController.shared.syncWindowState() }
             .onChange(of: self.settings.keepYouTubeVideoOnTop) { YouTubeVideoWindowController.shared.syncWindowState() }
+    }
+
+    private func syncNotch(_ configuration: NotchPlayerWindowController.Configuration) {
+        NotchPlayerWindowController.shared.sync(configuration: configuration, playerService: self.player, authService: self.services.auth)
+    }
+
+    private var notchConfiguration: NotchPlayerWindowController.Configuration {
+        let enabled = self.settings.notchPlayerEnabled && self.settings.appExperience.includesMusic
+        let showsActivity = enabled && self.settings.notchPlayerLiveActivityEnabled
+            && self.player.isPlaying && self.player.currentTrack != nil && !self.player.isShowingAd
+        return .init(
+            isEnabled: enabled,
+            allowsSynthetic: self.settings.notchPlayerOnNonNotchScreens,
+            showsLiveActivity: showsActivity
+        )
     }
 
     private func experienceChanged(_ experience: AppExperience) {

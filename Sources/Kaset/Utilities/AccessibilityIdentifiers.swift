@@ -2,7 +2,7 @@ import Foundation
 
 enum AccessibilityID {
     static func isAuxiliaryPlayerWindowIdentifier(_ identifier: String?) -> Bool {
-        [VideoWindow.container, MiniPlayer.container, YouTubeContent.videoWindow].contains(identifier)
+        [VideoWindow.container, MiniPlayer.container, YouTubeContent.videoWindow, NotchPlayer.container].contains(identifier)
     }
 
     enum Sidebar {
@@ -29,6 +29,22 @@ enum AccessibilityID {
         static let trackTitle = "playerBar.trackTitle"
         static let trackArtist = "playerBar.trackArtist"
         static let thumbnail = "playerBar.thumbnail"
+    }
+
+    enum NotchPlayer {
+        static let container = "notchPlayer"
+        static let collapsedPill = "notchPlayer.collapsedPill"
+        static let expandedPanel = "notchPlayer.expandedPanel"
+        static let playPauseButton = "notchPlayer.playPause"
+        static let previousButton = "notchPlayer.previous"
+        static let nextButton = "notchPlayer.next"
+        static let likeButton = "notchPlayer.like"
+        static let dislikeButton = "notchPlayer.dislike"
+        static let shuffleButton = "notchPlayer.shuffle"
+        static let repeatButton = "notchPlayer.repeat"
+        static let seekSlider = "notchPlayer.seekSlider"
+        static let trackTitle = "notchPlayer.trackTitle"
+        static let trackArtist = "notchPlayer.trackArtist"
     }
 
     enum MiniPlayer {

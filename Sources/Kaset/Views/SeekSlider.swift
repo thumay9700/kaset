@@ -7,6 +7,7 @@ struct SeekSlider: View {
     }
 
     var style = Style.mini
+    var allowsWindowDragging = true
 
     @Environment(PlayerService.self) private var playerService
     @State private var scrub = SeekScrub.idle
@@ -28,7 +29,11 @@ struct SeekSlider: View {
             .monospacedDigit()
             .foregroundStyle(.white.opacity(isMini ? 0.76 : 0.55))
             .shadow(color: .black.opacity(isMini ? 0.56 : 0), radius: 2, y: 1)
-            .overlay { WindowDragHandle() }
+            .overlay {
+                if self.allowsWindowDragging {
+                    WindowDragHandle()
+                }
+            }
         }
         .seekScrubbing(self.$scrub, progress: player.progress, identity: player.currentTrack?.videoId ?? "", canSeek: canSeek)
     }
